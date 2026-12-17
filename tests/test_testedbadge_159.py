@@ -152,7 +152,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('const clProven = p => p?.tested === true;', APP)
         # Character looks' cards: "Not tested yet", or (1.59.0, npcswap) "Confirmed by players" for a look players reported
         self.assertIn("${clProven(p) ? '' : ` ${CL_TAG[clStatus(p)](p)}`}", APP)
-        self.assertIn("const clStatus = p => (clProven(p) ? 'proven' : clPlayers(p) ? 'players' : 'untested');", APP)
+        self.assertIn("const clStatus = p => (clProven(p) ? 'proven' : clPlayers(p) ? 'players' : clReported(p) ? 'reported' : 'untested');", APP)
         self.assertIn("untested: () => riskTag('caution')", APP)
         self.assertIn('confirmed: !!p.confirmed, tested: clProven(p), players: clPlayers(p), gen: !!p.gen,', APP)   # the new Wardrobe's sheet
         self.assertIn("const gen = p.tested === true ? '' : p.players ? ", INDEX)

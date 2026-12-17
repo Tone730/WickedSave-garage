@@ -5709,6 +5709,14 @@
     };
     const order = ['bank', 'savings', 'pending', 'stash', 'cash'], rest = items.filter(x => x !== bank).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.inv - b.inv);
     const pend = items.find(x => x.kind === 'pending');
+    // 1.63.3 (moneyall): every other tab already has its own fill-everything button (Ammo's Fill all ammo, Consumables'
+    // Fill all consumables); Money had only each card's own Max. This is the same pattern: each balance's own safe
+    // maximum (never the experimental extra-stacks figure unless that balance's own switch is already on), nothing a
+    // single card's Max wouldn't already do on its own.
+    const lim = x => stacksOn(s.file, `${x.inv}:${x.idx}`) ? x.maxStacks : x.max;
+    const left = items.filter(x => shown(x) < lim(x)).length;
+    const moneyHero = items.length ? `<div class="mg3-hero"><button class="btn primary mg3-big" data-act="mg3-money-all" ${left ? '' : 'disabled'}>${ic('cash')}<span>Fill every balance</span></button>
+        <p class="mg3-status" id="mg3-money-status" tabindex="-1">${!left ? 'Every balance is at its safe maximum.' : left === 1 ? '1 balance can be filled.' : `${nf.format(left)} balances can be filled.`}</p></div>` : '';
     // A protagonist with no cash in this save has no wallet money row, so there is no cash field for them (.silenthate. on
     // Discord saw Jason's cash but not Lucia's). Cash of $0 isn't stored, so there is nothing to surface or safely create.
     // The two protagonists are always inventory 0 (Lucia) and 1 (Jason); when one of them has a cash card and the other
@@ -5730,7 +5738,8 @@
       <div class="group mg3 mg3-money mx-page"><header class="mx-head"><p class="mx-eyebrow">Edit${testedBadge('money')}</p><h2 class="mx-title">Money</h2>
         <p class="mx-lead">Change how much money is in your bank and the other places money is kept.</p></header>
       ${!items.length ? empty('This save has no money balances to edit.', 'cash') + `<details class="mx-fold mx-learn"><summary>${ic('chevron-down')}<span>Why money might not show in the game</span></summary>${limits}</details>`
-        : `<section class="mx-primary">${bank ? card(bank) : ''}</section>
+        : `${moneyHero}
+          <section class="mx-primary">${bank ? card(bank) : ''}</section>
           ${restCount ? `<details class="mx-fold mx-more" data-keep="mgMoreMoney" ${S.keep['mgMoreMoney'] ? 'open' : ''}><summary>${ic('chevron-down')}<span>More places money is kept</span><em class="mx-count">${restCount}</em></summary>
             <div class="mg3-cards">${rest.map(card).join('')}${missingCash.map(noCashNote).join('')}</div></details>` : ''}
           <details class="mx-fold mx-learn" data-keep="mgWhyMoney" ${S.keep['mgWhyMoney'] ? 'open' : ''}><summary>${ic('chevron-down')}<span>Why money might not show in the game</span></summary>${limits}</details>`}</div>`;
@@ -11037,6 +11046,11 @@
   const clPlayers = p => !clProven(p) && !!p?.playerConfirmed;
   // 1.60.0 (nikolook): the engine's 'label' of a report (Niko Bellic on Jason: "Confirmed on PS5 (community)")
   const clPlayersLabel = p => (typeof p?.playerConfirmed?.label === 'string' && p.playerConfirmed.label) || 'Confirmed by players';
+  // 1.63.1 (reportedonce): one player's report, not yet a second one to back it up (the engine's 'reported':
+  // charlooks.REPORTED, {platform, result: 'working' | 'not_shown', note, source}); never shown once clProven or
+  // clPlayers already has the look, since those outrank a single report
+  const clReported = p => !clProven(p) && !clPlayers(p) && !!p?.reported;
+  const clReportedLabel = p => p?.reported?.result === 'working' ? 'Reported working (unconfirmed)' : 'Reported not to show (unconfirmed)';
   // 1.60.0 (nikolook): a look written whole, as a recipe confirmed on a console holds it (the engine's 'whole':
   // charlooks.RECIPE, Niko Bellic on Jason): its parts can't be picked apart, so every box is ticked and fixed
   const clWhole = p => p?.whole === true;
@@ -11053,8 +11067,10 @@
   }
   const CL_TAG = {proven: () => `<span class="risk tested">${sign('tested')}Proven on PS5/Xbox</span>`,
     players: p => `<span class="risk tested is-players" title="${esc([p?.playerConfirmed?.platform, p?.playerConfirmed?.note && T(p.playerConfirmed.note)].filter(Boolean).join(': '))}">${sign('tested')}${esc(clPlayersLabel(p))}</span>`,
+    reported: p => { const bad = p?.reported?.result !== 'working';
+      return `<span class="risk ${bad ? 'danger' : 'caution'} is-reported" title="${esc([p?.reported?.platform, p?.reported?.note && T(p.reported.note)].filter(Boolean).join(': '))}">${sign(bad ? 'danger' : 'caution')}${esc(clReportedLabel(p))}</span>`; },
     untested: () => riskTag('caution')};
-  const clStatus = p => (clProven(p) ? 'proven' : clPlayers(p) ? 'players' : 'untested');
+  const clStatus = p => (clProven(p) ? 'proven' : clPlayers(p) ? 'players' : clReported(p) ? 'reported' : 'untested');
   // the parts a pick sends: 'outfit' only for a confirmed look; null when nothing would be left to change
   const clPartsFor = (p, parts) => { if (clWhole(p)) return [...CL_PARTS]; const x = CL_PARTS.filter(g => parts.includes(g) && (g !== 'outfit' || clCw(p) || clPieces(p))); return x.length ? x : null; };
   // 1.59.0 (jasonlook): every creator of a working swap save says to load the manual save again (2 to 8 times), and that
@@ -12532,14 +12548,14 @@
   // S.wd.who. The old places (Barber & salon's Character looks and its card, Tools & hair's model swap, the new
   // Wardrobe's sheet, Find a feature, Help, the Experimental options list) lead here (nsOpen).
   const NS_PAGE = 48;
-  const NS_FILTERS = [['all', 'All'], ['proven', 'Proven on console'], ['players', 'Confirmed by players'], ['story', 'Story characters'], ['people', 'Other people']];
+  const NS_FILTERS = [['all', 'All'], ['proven', 'Proven on console'], ['players', 'Confirmed by players'], ['reported', 'Reported once'], ['story', 'Story characters'], ['people', 'Other people']];
   // 1.65.0 (kerosene-165): a character the player added this session ("Add a character (Kerosene)", p.custom) is shown
   // first, in its own group, above the catalogue; it matches the All filter and a search like any other look
-  const nsMatch = (p, f) => p.custom ? f === 'all' : f === 'all' || (f === 'proven' ? clProven(p) : f === 'players' ? clPlayers(p) : clGroup(p) === f);
-  // the groups in the list: the session's added characters first, then proven looks, the ones players confirmed, story
-  // characters, other people
-  const nsGroup = p => (p.custom ? 'added' : clProven(p) ? 'proven' : clPlayers(p) ? 'players' : clGroup(p));
-  const NS_RANK = {added: -1, proven: 0, players: 1, story: 2, people: 3};
+  const nsMatch = (p, f) => p.custom ? f === 'all' : f === 'all' || (f === 'proven' ? clProven(p) : f === 'players' ? clPlayers(p) : f === 'reported' ? clReported(p) : clGroup(p) === f);
+  // the groups in the list: the session's added characters first, then proven looks, the ones players confirmed, then
+  // single reports, then story characters, other people
+  const nsGroup = p => (p.custom ? 'added' : clProven(p) ? 'proven' : clPlayers(p) ? 'players' : clReported(p) ? 'reported' : clGroup(p));
+  const NS_RANK = {added: -1, proven: 0, players: 1, reported: 2, story: 3, people: 4};
   const nsSort = list => [...list].sort((a, b) => NS_RANK[nsGroup(a)] - NS_RANK[nsGroup(b)]
     || String(a.name).localeCompare(String(b.name), 'en', {sensitivity: 'base'}));
   // what a filter and a search show (a search on the name and the game's model name, accents ignored)
@@ -12564,8 +12580,19 @@
     const c = clNowOf(s, R, who);
     if (!c) return esc('Reading this save…');
     const named = (R.presets?.[who] || []).find(p => p.id === c.now && p.id !== 'own');
-    if (named) return `<span>${esc(`${whoName(who)} now:`)}</span> <b data-no-i18n>${esc(named.name)}</b>`
-      + (c.cacheMissing ? ` <span class="ns-who-warn">${sign('caution')}<span>${esc('Written without the game’s drawing data')}</span></span>` : '');   // 1.59.0: CL_SKIP below the cards
+    if (named) {
+      const tag = clProven(named) ? CL_TAG.proven() : clPlayers(named) ? CL_TAG.players(named) : clReported(named) ? CL_TAG.reported(named) : '';
+      // 1.63.2 (cacheintact): an untested (generated) look whose drawing data this save still carries, and only when
+      // this is the download as it came off the console (R's own characters: !s.modified, before clNowOf swaps in a
+      // read-back of this session's own Save edits, since writing it ourselves this session proves nothing). That
+      // doesn't confirm it renders right on screen, only that a real console kept the data rather than resetting or
+      // discarding it: one notch past "generated, never tested", short of "confirmed". Never shown once a stronger
+      // tag already applies.
+      const intact = !tag && named.gen && !s.modified && c.cacheMissing === false;
+      return `<span>${esc(`${whoName(who)} now:`)}</span> <b data-no-i18n>${esc(named.name)}</b>${tag ? ` ${tag}` : ''}`
+        + (c.cacheMissing ? ` <span class="ns-who-warn">${sign('caution')}<span>${esc('Written without the game’s drawing data')}</span></span>` : '')   // 1.59.0: CL_SKIP below the cards
+        + (intact ? ` <span class="ns-who-intact">${esc('Its drawing data is intact in this save, from a real console (not yet confirmed how it looks in game)')}</span>` : '');
+    }
     if (c.now === 'own') return esc(who === 'jason' ? 'Jason now: his own look' : 'Lucia now: her own look');
     if (c.now === 'mixed') return esc(who === 'jason' ? 'Jason now: a mix of looks' : 'Lucia now: a mix of looks');
     return '';
@@ -12613,7 +12640,9 @@
   function nsCard(p, who, pick, nowId, on) {
     const picked = pick?.preset === p.id, st = clStatus(p);
     const pc = st === 'players' && (p.playerConfirmed.platform || p.playerConfirmed.note)
-      ? `<span class="ns-card-pc" data-no-i18n>${esc([p.playerConfirmed.platform, p.playerConfirmed.note && T(p.playerConfirmed.note)].filter(Boolean).join(': '))}</span>` : '';
+      ? `<span class="ns-card-pc" data-no-i18n>${esc([p.playerConfirmed.platform, p.playerConfirmed.note && T(p.playerConfirmed.note)].filter(Boolean).join(': '))}</span>`
+      : st === 'reported' && (p.reported.platform || p.reported.note)
+      ? `<span class="ns-card-pc" data-no-i18n>${esc([p.reported.platform, p.reported.note && T(p.reported.note)].filter(Boolean).join(': '))}</span>` : '';
     const act = picked
       ? `<span class="pa-tile-s">${ic('check')}<span>${esc('Picked')}</span></span><button type="button" class="btn small quiet" data-act="ns-unpick" data-who="${who}" data-id="${esc(p.id)}">${esc('Remove pick')}</button>`
       : `<button type="button" class="btn small${st === 'untested' ? '' : ' primary'}" data-act="ns-use" data-who="${who}" data-id="${esc(p.id)}" aria-label="${esc(T('Select'))}: ${esc(p.name)}" ${on ? '' : 'disabled'}>${esc('Select')}</button>`;
@@ -12631,7 +12660,7 @@
     const chip = ([k, label]) => `<button type="button" class="ga-pill${f === k ? ' is-on' : ''}" data-act="ns-f" data-f="${k}" data-who="${who}" aria-pressed="${f === k}"><span>${esc(label)}</span><span class="n" data-no-i18n>${nf.format(list.filter(p => nsMatch(p, k)).length)}</span></button>`;
     const tools = `<div class="ns-tools"><div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="${esc(T('Search characters, like “Nicole” or “police”'))}" aria-label="${esc(T('Search characters'))}" value="${esc(q)}" data-ns-q data-who="${who}" autocomplete="off" spellcheck="false"></span></div>
         <div class="wd-mode-bar ns-filters" role="group" aria-label="${esc(T('Which characters'))}">${NS_FILTERS.map(chip).join('')}</div></div>`;
-    const heads = {added: 'Added this session', proven: 'Proven on console', players: 'Confirmed by players', story: 'Story characters', people: 'Other people'};
+    const heads = {added: 'Added this session', proven: 'Proven on console', players: 'Confirmed by players', reported: 'Reported once (unconfirmed)', story: 'Story characters', people: 'Other people'};
     let html = '', open = '';
     for (const p of page) {
       const g = p === extra ? 'picked' : nsGroup(p);
@@ -16478,7 +16507,8 @@
         <p>Share a parked, personal or phone-list vehicle with its own parts record. The code includes its saved build, plate and phone name. It leaves out identifiers, trackers and cargo.</p></div>
       ${ok.length > 1 ? `<div class="row"><button type="button" class="btn small" data-act="vsh-all">${ic('download')}<span>${esc(`Download all ${nf.format(ok.length)} as one file`)}</span></button></div>` : ''}
       ${cars.length && !ok.length ? `<p class="note">${esc(T('None of these vehicles can be shared yet.'))}</p>` : ''}
-      ${cars.length ? `<ul class="vsh-list vsh-mine">${rows}</ul>` : '<p class="note">This save has no vehicles yet.</p>'}</div>`;
+      ${cars.length ? `<ul class="vsh-list vsh-mine">${rows}</ul>` : '<p class="note">This save has no vehicles yet.</p>'}</div>
+      ${pfPanel(s)}`;
   }
   async function onVsh(a, b) {
     const s = slotOf(S.slot), G = s && S.garage[s.file];
@@ -16555,6 +16585,159 @@
     vshTrial(s.file);
     gaRender();
     $(`[data-vsh="${k}"]`)?.focus({preventScroll: true});
+  }
+
+  // ---- Share a whole build (engine/profileshare.py; 1.63.5): one file for an outfit pick and a car pick together, so
+  // sharing "my build" is one download and one import instead of a .sgoutfit.json and a .sgvehicle.json side by side.
+  // Export bundles the ready-made Saved outfits and shareable parked vehicles picked here into one .sgprofile.json,
+  // built the same way Share an outfit and Share a car already build their own files. Import reads the file (nothing
+  // of this save is touched: profileshare.read only parses), then hands its outfits to Import a shared outfit
+  // (Wardrobe) and its vehicles to Import a shared car (here), unchanged: this panel never places anything itself.
+  const PF = {file: '', outPick: {}, vehPick: {}, label: '', exporting: false, exportErr: null, exportDetail: '',
+    text: '', importingVehicles: false, err: null, detail: '', result: null};
+  const pfErr = {share_empty: 'Pick at least one outfit or vehicle, or paste a code, or open a profile file.',
+    share_bad_file: 'That file isn’t a valid Save Garage profile file, so it wasn’t read.',
+    share_too_big: 'That file is too big for a profile file.',
+    share_version: 'This file was made by a newer version of Save Garage. Update Save Garage, then try again.'};
+  const pfSays = code => pfErr[code] || oshErr[code] || vshErr[code] || 'Couldn’t read that profile.';
+  function pfReset(file) { Object.assign(PF, {file, outPick: {}, vehPick: {}, label: '', exporting: false, exportErr: null, exportDetail: '',
+    text: '', importingVehicles: false, err: null, detail: '', result: null}); }
+  // the outfits this save can bundle: its ready-made Saved outfits, the same ones Share an outfit's 'of:' key resolves
+  function pfOutfits(file) {
+    const out = [];
+    for (const who of ['lucia', 'jason']) for (const o of ofChar(file, who)?.outfits || []) out.push({who, id: o.id, name: o.name || `Outfit ${o.number}`});
+    return out;
+  }
+  // the vehicles this save can bundle: the same list Share your cars offers
+  const pfVehicles = file => (S.garage[file]?.vehicles || []).filter(v => v.shareable && v.key);
+  function pfDownload(text, ext, base) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+    link.download = `${String(base || 'profile').normalize('NFKD').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'profile'}${ext}`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  }
+  async function pfExport(file) {
+    const outKeys = Object.entries(PF.outPick).filter(([, v]) => v).map(([k]) => k);
+    const vehKeys = Object.entries(PF.vehPick).filter(([, v]) => v).map(([k]) => k);
+    if (!outKeys.length && !vehKeys.length) { PF.exportErr = 'share_empty'; PF.exportDetail = ''; gaRender(); return; }
+    PF.exporting = true; PF.exportErr = null; PF.exportDetail = ''; gaRender();
+    const outfits = outKeys.map(k => { const i = k.indexOf(':'), who = k.slice(0, i), id = k.slice(i + 1);
+      const x = oshResolve(`of:${who}:${id}`); return x && oshCan(x) ? oshOutfit(x.who, x.t, x.name) : null; }).filter(Boolean);
+    let vehicles;
+    if (vehKeys.length) {
+      let r;
+      try { r = await api('/api/garage/share', {file, keys: vehKeys}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+      if (r.refused || !r.cars?.length) { PF.exporting = false; PF.exportErr = r.refused || 'request_failed'; PF.exportDetail = r.detail || ''; gaRender(); return; }
+      vehicles = r.cars.map(c => ({...c.car, label: c.label}));
+    }
+    let r;
+    try { r = await api('/api/profile/export', {...(outfits.length ? {outfits} : {}), ...(vehicles?.length ? {vehicles} : {}), ...(PF.label.trim() ? {label: PF.label.trim()} : {})}); }
+    catch (e) { r = {refused: e.code || 'request_failed'}; }
+    PF.exporting = false;
+    if (r.refused || !r.file) { PF.exportErr = r.refused || 'request_failed'; PF.exportDetail = r.detail || ''; gaRender(); return; }
+    pfDownload(r.file, r.fileExt || '.sgprofile.json', PF.label.trim() || 'profile');
+    toast(T('Profile file saved to your downloads.'), 'ok');
+    PF.outPick = {}; PF.vehPick = {}; PF.label = ''; gaRender();
+  }
+  // a profile file's text, read by the engine (nothing of this save's own is touched: profileshare.read only parses)
+  async function pfRead(file, text) {
+    Object.assign(PF, {importingVehicles: false, err: null, detail: '', result: null});
+    gaRender();
+    let r;
+    try { r = await api('/api/profile/import', {file: text}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+    if (r.refused || (!r.outfits && !r.vehicles)) { PF.err = r.refused || 'share_bad_file'; PF.detail = r.detail || ''; gaRender(); $('#pf-msg')?.focus({preventScroll: true}); return; }
+    PF.result = r;
+    gaRender();
+    $('#pf-msg')?.focus({preventScroll: true});
+  }
+  // hand the outfits off to Import a shared outfit (Wardrobe), exactly as reading an outfit file there would
+  function pfOpenOutfits(file) {
+    const outfits = PF.result?.outfits;
+    if (!outfits?.length) return;
+    Object.assign(OSH, {file, open: true, text: '', err: null, detail: '', list: outfits, pick: 0, who: outfits[0].character,
+      slot: '', allow: false, allowSet: false, autoAllow: null, check: null, checking: false, src: 'profile'});
+    S.wd.who = outfits[0].character; S.wd.sub = 'editor'; S.tab = 'wardrobe'; S.mainKey = '';
+    renderMain();
+    $('#osh-code')?.focus({preventScroll: true});
+  }
+  // hand the vehicles off to Import a shared car (here), each held against this save as Import a shared car does for a file
+  async function pfOpenVehicles(file) {
+    const vehicles = PF.result?.vehicles;
+    if (!vehicles?.length) return;
+    PF.importingVehicles = true; gaRender();
+    const previews = await Promise.all(vehicles.map(async car => {
+      let r;
+      try { r = await api('/api/garage/import', {file, car}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+      return r.cars?.[0] || {car, refused: r.refused || 'request_failed'};
+    }));
+    PF.importingVehicles = false;
+    Object.assign(VSH, {file, text: '', err: null, detail: '', cars: previews, pick: 0, checking: false, added: {}});
+    vshChoose(file, 0);
+    S.ga.sub = 'share'; S.mainKey = '';
+    gaRender();
+    $('#vsh-code')?.focus({preventScroll: true});
+  }
+  function pfPanel(s) {
+    const file = s.file;
+    if (PF.file !== file) pfReset(file);
+    const outfits = pfOutfits(file), vehicles = pfVehicles(file);
+    const outRows = outfits.map(o => { const k = `${o.who}:${o.id}`; return `<label class="osh-opt"><input type="checkbox" data-pf-out="${esc(k)}" ${PF.outPick[k] ? 'checked' : ''}>
+        <span>${esc(whoName(o.who))}: <span data-no-i18n>${esc(o.name)}</span></span></label>`; }).join('');
+    const vehRows = vehicles.map(v => `<label class="osh-opt"><input type="checkbox" data-pf-veh="${esc(v.key)}" ${PF.vehPick[v.key] ? 'checked' : ''}>
+        <span data-no-i18n>${esc(v.label || v.model)}</span>${v.plate ? ` <span class="ga-mini-plate" data-no-i18n dir="ltr">${esc(v.plate)}</span>` : ''}</label>`).join('');
+    const nPicked = Object.values(PF.outPick).filter(Boolean).length + Object.values(PF.vehPick).filter(Boolean).length;
+    const exportErr = PF.exportErr ? `<div class="w3e-note is-bad" role="alert">${ic('sign-caution')}<div><p>${esc(pfSays(PF.exportErr))}</p>
+        ${PF.exportDetail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${PF.exportErr} ${PF.exportDetail}`)}</p></details>` : ''}</div></div>` : '';
+    const exportBody = !outfits.length && !vehicles.length ? `<p class="note">${esc(T('This save has no saved outfit or shareable vehicle yet.'))}</p>` : `
+        ${outfits.length ? `<fieldset class="osh-list"><legend>${esc(T('Saved outfits'))}</legend>${outRows}</fieldset>` : ''}
+        ${vehicles.length ? `<fieldset class="osh-list"><legend>${esc(T('Vehicles'))}</legend>${vehRows}</fieldset>` : ''}
+        <label class="ga-sel pf-label"><span>${esc(T('Name (optional)'))}</span><input type="text" class="in" data-pf="label" value="${esc(PF.label)}" maxlength="100" placeholder="${esc(T('My build'))}"></label>
+        ${exportErr}
+        <div class="row"><button type="button" class="btn primary" data-act="pf-export" ${nPicked && !PF.exporting ? '' : 'disabled'}${PF.exporting ? ' aria-busy="true"' : ''}>${ic(PF.exporting ? 'spinner' : 'download')}<span>${PF.exporting ? T('Saving…') : T('Download profile')}</span></button></div>`;
+    const input = `<div class="osh-in"><label class="osh-lab" for="pf-code">${esc(T('Profile file'))}</label>
+        <textarea id="pf-code" class="in" data-pf="code" rows="2" placeholder="${esc(T('Paste a profile file’s contents, or open one below'))}" spellcheck="false" autocomplete="off" autocapitalize="off" data-no-i18n>${esc(PF.text)}</textarea>
+        <div class="row"><button type="button" class="btn small primary" data-act="pf-read">${ic('search')}<span>${esc(T('Read it'))}</span></button>
+          <label class="btn small quiet file-btn">${ic('upload')}<span>${esc(T('Open profile file'))}</span><input type="file" accept=".json,application/json" data-pf="file" class="vh"></label>
+          ${PF.result || PF.err ? `<button type="button" class="btn small quiet" data-act="pf-clear">${esc(T('Clear'))}</button>` : ''}</div></div>`;
+    const err = PF.err ? `<div class="w3e-note is-bad" id="pf-msg" tabindex="-1" role="alert">${ic('sign-caution')}<div><p>${esc(pfSays(PF.err))}</p>
+        ${PF.detail ? `<details class="w3e-why"><summary><span class="w3e-why-q">Details</span></summary><p data-no-i18n>${esc(`${PF.err} ${PF.detail}`)}</p></details>` : ''}</div></div>` : '';
+    let prev = '';
+    if (PF.result) {
+      const r = PF.result, nOutIn = r.outfits?.length || 0, nVehIn = r.vehicles?.length || 0;
+      prev = `<div class="osh-prev" id="pf-msg" tabindex="-1" aria-labelledby="pf-prev-h">
+        <h5 id="pf-prev-h">${esc(T('Preview'))}${r.label ? `: <span data-no-i18n>${esc(r.label)}</span>` : ''}</h5>
+        <p class="w3e-fine">${[nOutIn ? esc(nOutIn === 1 ? '1 outfit' : `${nf.format(nOutIn)} outfits`) : '', nVehIn ? esc(nVehIn === 1 ? '1 vehicle' : `${nf.format(nVehIn)} vehicles`) : ''].filter(Boolean).join(' · ')}</p>
+        <div class="row">${nOutIn ? `<button type="button" class="btn small primary" data-act="pf-open-outfits">${ic('shirt')}<span>${esc(T('Open outfits in Wardrobe'))}</span></button>` : ''}
+          ${nVehIn ? `<button type="button" class="btn small primary" data-act="pf-open-vehicles" ${PF.importingVehicles ? 'disabled aria-busy="true"' : ''}>${ic(PF.importingVehicles ? 'spinner' : 'car')}<span>${PF.importingVehicles ? esc(T('Checking…')) : esc(T('Open vehicles in Import a shared car'))}</span></button>` : ''}</div></div>`;
+    }
+    return `<div class="group pf"><div class="section-head"><h3>Share a whole build</h3>${riskTag('share')}
+        <p>One file for an outfit pick and a car pick together, so sharing “my build” is one download and one import instead of two files side by side. Exporting bundles the ready-made Saved outfits and shareable parked vehicles you pick here; nothing from either list is placed until you choose where, exactly as Import a shared outfit and Import a shared car already do on their own.</p></div>
+      ${exportBody}<h4 class="ga-sub">${esc(T('Import a profile'))}</h4>${input}${err}${prev}</div>`;
+  }
+  async function onPf(a, b) {
+    const s = slotOf(S.slot); if (!s) return;
+    if (PF.file !== s.file) pfReset(s.file);
+    if (a === 'pf-export') { await pfExport(s.file); return; }
+    if (a === 'pf-read') { await pfRead(s.file, $('#pf-code')?.value ?? PF.text); return; }
+    if (a === 'pf-clear') { pfReset(s.file); gaRender(); $('#pf-code')?.focus({preventScroll: true}); return; }
+    if (a === 'pf-open-outfits') { pfOpenOutfits(s.file); return; }
+    if (a === 'pf-open-vehicles') { await pfOpenVehicles(s.file); return; }
+  }
+  async function onPfChange(el) {
+    const s = slotOf(S.slot); if (!s) return;
+    if (PF.file !== s.file) pfReset(s.file);
+    if (el.dataset.pfOut !== undefined) { PF.outPick[el.dataset.pfOut] = el.checked; gaRender(); return; }
+    if (el.dataset.pfVeh !== undefined) { PF.vehPick[el.dataset.pfVeh] = el.checked; gaRender(); return; }
+    const k = el.dataset.pf;
+    if (k === 'label') { PF.label = el.value; return; }
+    if (k === 'code') { PF.text = el.value; return; }
+    if (k === 'file' && el.files?.[0]) {
+      const f = el.files[0]; el.value = '';
+      if (f.size > 1024 * 1024) { Object.assign(PF, {err: 'share_too_big', detail: '', result: null}); gaRender(); $('#pf-msg')?.focus({preventScroll: true}); return; }
+      let text = ''; try { text = await f.text(); } catch { text = ''; }
+      await pfRead(s.file, text);
+    }
   }
 
   // ---- Trunk Editor (garage.py trunks): resize trunks (0/2/4/6/10 slots, 16 with Experimental), edit stash bags & commodity qty, or test raw items
@@ -25348,6 +25531,8 @@
       <div class="pm-hits" aria-live="polite"></div></div>`;
   // EXPCODES' FORK: the car switcher in the 3D view's header (it stays on screen while the parts scroll)
   document.addEventListener('change', e => { if (e.target.matches?.('[data-mm-carsel]')) { const E = S.ga.ge; E.sel = e.target.value; E.want = E.want || gpAuto(); gaRender(); } });
+  // 1.63.4 (savediff): picking who to compare with doesn't fetch by itself - press Compare for that (sd-diff-go)
+  document.addEventListener('change', e => { if (e.target.matches?.('[data-sd-diff-with]')) { const sd = S.sd[S.slot]; if (sd) sd.diffWith = e.target.value; } });
   document.addEventListener('input', e => { if (e.target.matches?.('[data-pm-q]')) { PM.q = e.target.value; pmApply(); } });
   // the section's sticky bar's height, so the 3D view and the search box sit right under it
   // EXPCODES' FORK: the Your cars strip keeps its sideways scroll across a redraw; the picked car is brought into view only
@@ -29078,11 +29263,54 @@
   // sections in three groups (open to change, not recommended, read-only) with a search; a section's fields as rows, the
   // name first, the value with what it was, the raw key under it.
   const DATA_NOTE = 'Every section of the save, with names where they’re known. A number that is the ID of an item, stat, place or vehicle the app knows shows that name under it. Numbers and true/false values can be changed one at a time; text, the story flow, heists, vehicle records and anything another tab handles stay read-only. Most of these values have unknown meanings, so change one thing, send the save and check it loads.';
+  // 1.63.4 (savediff): what differs between this save and another one you have open, section by section - read-only,
+  // nothing is changed. Inspired by forks' own "what changed" and comparison tools, built on engine/savediff.py (already
+  // written and tested this session, just not yet reachable from the page) and on savebrowse's own labels, the same
+  // ones the rest of Save data already shows, so a changed key reads the way it does everywhere else in this tab.
+  const sdDiffRow = (c, otherName) => {
+    if (c.kind === 'truncated') return `<li class="pp3-item"><div class="pp3-item-main"><span class="pp3-item-name" data-no-i18n>${esc(c.path.join(' › '))}</span></div>
+      <div class="pp3-val"><span class="lock">${esc('Too much to show here in full.')}</span></div></li>`;
+    const val = (raw, means) => raw == null ? `<span class="lock">${esc('Not there')}</span>` : `<span data-no-i18n>${esc(raw)}</span>${means ? meansTag(means) : ''}`;
+    return `<li class="pp3-item changed"><div class="pp3-item-main"><span class="pp3-item-name" data-no-i18n>${esc(c.path.join(' › ') || '(root)')}</span>
+        <span class="pp3-raw">${esc(c.kind)}</span></div>
+        <div class="pp3-val"><span class="was">${esc('This save:')} ${val(c.before, c.beforeMeans)}</span><br><span>${esc(otherName + ':')} ${val(c.after, c.afterMeans)}</span></div></li>`;
+  };
+  function sdDiffResult(diff, otherName) {
+    if (diff.failed) return pp3Problem(esc(diff.failed === 'no_slot' ? 'One of these saves isn’t open any more. Pick another.' : diff.failed === 'bad_request' ? 'That save is too damaged to compare.' : ERR.internal), '');
+    const r = diff.result, sections = r.sections || [];
+    if (!sections.length) return `<p class="pp3-lead">${esc('No differences found between the two saves.')}</p>`;
+    return `${r.truncated ? pp3Problem(esc('There were too many differences to show them all. Showing what fits.'), '') : ''}
+      ${sections.map(e => {
+        const name = e.name || '0x' + e.section;
+        if (e.onlyIn) return `<details class="plat-more"><summary><span class="pm-text"><span data-no-i18n>${esc(name)}</span><span class="pp3-raw">${esc(e.onlyIn === 'a' ? 'Only in this save' : `Only in ${otherName}`)}</span></span></summary></details>`;
+        return `<details class="plat-more" open><summary><span class="pm-text"><span data-no-i18n>${esc(name)}</span><span class="mg3-count">${nf.format((e.changes || []).length)}</span></span></summary>
+          <ul class="pp3-list pp3-raws" role="list">${(e.changes || []).map(c => sdDiffRow(c, otherName)).join('')}</ul>${e.truncated ? pp3Problem(esc('There were too many differences in this section to show them all.'), '') : ''}</details>`;
+      }).join('')}`;
+  }
+  async function sdDiffGo(file) {
+    const sd = S.sd[file];
+    if (!sd || !sd.diffWith) return;
+    const withFile = sd.diffWith;
+    sd.diff = {busy: true, withFile};
+    S.mainKey = ''; renderMain();
+    try { sd.diff = {withFile, result: await api('/api/savediff?fileA=' + encodeURIComponent(file) + '&fileB=' + encodeURIComponent(withFile))}; }
+    catch (e) { sd.diff = {withFile, failed: e.code || 'request_failed'}; }
+    S.mainKey = ''; renderMain();
+  }
+
   function panelData(s) {
     const sd = S.sd[s.file], d = draftOf(s.file).raw;
     const head = pp3Adv('Save data', 'Every part of the save, for experts. Most values have unknown meanings: change one thing, send the save, and check it loads.', `<p>${esc(DATA_NOTE)}</p>`, 'danger');
     if (!sd.cur) {
       const q = S.pp3q?.data || '';
+      const others = sortedSlots(S.state).filter(x => x.file !== s.file && !pendingDec(x));
+      if (others.length && !others.some(x => x.file === sd.diffWith)) sd.diffWith = others[0].file;
+      const otherName = f => { const x = others.find(y => y.file === f); return x ? label(x) : (f === s.file ? 'this save' : 'the other save'); };
+      const diffPicker = others.length ? `<section class="group pp3-sgroup pp3-diffpick"><div class="section-head"><h3>${esc('Compare with another save')}</h3></div>
+        <p class="pp3-lead">${esc('See every value that differs between this save and another one you have open. Nothing is changed.')}</p>
+        <div class="row"><select data-sd-diff-with aria-label="${esc('Compare with')}">${others.map(x => `<option value="${esc(x.file)}" ${sd.diffWith === x.file ? 'selected' : ''}>${esc(label(x))}</option>`).join('')}</select>
+          <button class="btn primary" data-act="sd-diff-go">${ic('data')}${esc('Compare')}</button>${sd.diff ? `<button class="btn quiet" data-act="sd-diff-clear">${esc('Clear')}</button>` : ''}</div>
+        ${sd.diff ? (sd.diff.busy ? `<p class="pp3-lead">${esc('Comparing…')}</p>` : sdDiffResult(sd.diff, otherName(sd.diff.withFile))) : ''}</section>` : '';
       const item = x => { const hay = fold(`${x.name || ''} 0x${x.hash} ${x.hash}`);
         return `<li class="pp3-item" data-pp3-hay="${esc(hay)}" ${pp3Match(hay, q) ? '' : 'hidden'}><div class="pp3-item-main"><span class="pp3-item-name" data-no-i18n>${esc(x.name || '0x' + x.hash)}</span>
           <span class="pp3-raw">${x.name ? `<span data-no-i18n>0x${x.hash}</span>, ` : ''}${esc(`${nf.format(x.bytes)} bytes`)}</span>${x.readOnly ? `<span class="pp3-why">${esc(`Read-only: ${x.readOnly}.`)}</span>` : ''}</div>
@@ -29093,6 +29321,7 @@
       return `<div class="pp3 pp3-data" data-pp3-scope="data">${head}
         <div class="pp3-tools"><span class="search">${ic('search')}<input type="search" data-pp3-q placeholder="Search sections by name or number" aria-label="Search sections" value="${esc(q)}" autocomplete="off"></span>
           <span class="pp3-edits"><span>Edits waiting</span> <span class="tag" data-count="data"></span></span></div>
+        ${diffPicker}
         ${parts.map(([k, title, list]) => `<section class="group pp3-sgroup" data-pp3-group aria-labelledby="pp3-sd-${k}" ${list.some(x => pp3Match(fold(`${x.name || ''} 0x${x.hash} ${x.hash}`), q)) ? '' : 'hidden'}><div class="section-head"><h3 id="pp3-sd-${k}">${title}</h3><span class="pp3-range-note">${esc(list.length === 1 ? '1 section' : `${nf.format(list.length)} sections`)}</span></div>
           <ul class="pp3-list" role="list">${list.map(item).join('')}</ul></section>`).join('')}
         <p class="empty" data-pp3-none ${none ? '' : 'hidden'}>No section matches this search.</p></div>`;
@@ -30604,6 +30833,7 @@
     ['Paint finish', [W_EDIT, W_GA, 'Car Editor Studio'], 'paint finish type holographic hologram rainbow chameleon colour color shift flip flop pearlescent iridescent glitter giorgio zorrusso', {tab: 'garage', ga: 'studio', stcat: 'paint', find: 'Paint finish'}],
     ['Add a car', [W_EDIT, W_GA], 'add car vehicle new spawn bike pulsebike rocket bike', {tab: 'garage', ga: 'add'}],
     ['Import a shared car', [W_EDIT, W_GA, 'Share & import'], 'share code paste sgv sgv2 sgv1 car vehicle friend import file sgvehicle', {tab: 'garage', ga: 'share', find: 'Import a shared car'}],
+    ['Share a whole build', [W_EDIT, W_GA, 'Share & import'], 'profile sgprofile bundle outfit outfits vehicles together whole build export download', {tab: 'garage', ga: 'share', find: 'Share a whole build'}],
     ['Police & emergency', [W_EDIT, W_GA], 'police cop vcpd sheriff fire ems ambulance lights siren unmarked police spec montagne riot', {tab: 'garage', ga: 'police'}],
     ['Edition & Special', [W_EDIT, W_GA], 'edition standout special planes helicopters tank rhino lazer caracara pulsebike rocket bike', {tab: 'garage', ga: 'special'}],
     ['Standout vehicles', [W_EDIT, W_GA, 'Edition & Special'], 'standout unique', {tab: 'garage', ga: 'special', find: 'Standout vehicles'}],
@@ -30654,6 +30884,8 @@
     ['More map controls and how to use the map', [W_EDIT, 'Teleport'], 'teleport map view 2d 3d detailed top-down legend keyboard heights', {tab: 'teleport', open: 'tpMore', find: 'More map controls and how to use the map'}],
     ['All stats', [W_EDIT], 'every stat raw stats search', {tab: 'all'}],
     ['Save data', [W_EDIT], 'json raw save data inspect read-only', {tab: 'data'}],
+    // 1.63.4 (savediff): the comparison tool at the top of Save data (what changed between two open saves)
+    ['Compare with another save', [W_EDIT, 'Save data'], 'compare diff difference what changed two saves before after side by side', {tab: 'data', find: 'Compare with another save'}],
     ['Missions', [W_EDIT], 'story missions chapters chapter progress mission list done not played next up story percentage load menu', {tab: 'missions'}],
     ['Trophies', [W_EDIT], 'trophy trophies platinum awards', {tab: 'trophies'}],
     ['Profile awards', [W_EDIT, 'Trophies'], 'awards profile', {tab: 'trophies', find: 'Profile awards'}],
@@ -33371,6 +33603,7 @@
     if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a.startsWith('osh-')) { onShare(a, b); return; }
     if (a.startsWith('vsh-')) { onVsh(a, b); return; }
+    if (a.startsWith('pf-')) { onPf(a, b); return; }
     if (a === 'sw-all' || a === 'sw-none') {       // the Standout weapons list (1.57.0, #271): each weapon's first way, or none
       const s = slotOf(S.slot), d = draftOf(s.file);
       for (const g of S.detail[s.file]?.guns?.standoutList?.weapons || []) {
@@ -33827,6 +34060,8 @@
     if (a === 'sd-home') { S.sd[S.slot].cur = null; S.sd[S.slot].node = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'sd-open') { sdOpen(S.slot, b.dataset.section, JSON.parse(b.dataset.path), b.dataset.label, false); return; }
     if (a === 'sd-more') { const c = S.sd[S.slot].cur; sdOpen(S.slot, c.section, c.path, null, true); return; }
+    if (a === 'sd-diff-go') { sdDiffGo(S.slot); return; }
+    if (a === 'sd-diff-clear') { const sd = S.sd[S.slot]; if (sd) sd.diff = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'tp-fill') {                          // Teleport: the custom fields start from the marker or the save's position
       const s = slotOf(S.slot), P = s && S.world[s.file]?.teleport, st = s && tpx(s.file);
       if (!P || P.problem) return;
@@ -33967,6 +34202,15 @@
       const at = a === 'fillall' ? `[data-act="fillall"][data-scope="${b.dataset.scope}"]` : '[data-act="mg3-ammo-all"]';
       S.mainKey = ''; renderMain();
       ($(at + ':not(:disabled)') || $('#mg3-ammo-status'))?.focus({preventScroll: true});
+      return;
+    }
+    if (a === 'mg3-money-all') {   // 1.63.3 (moneyall): every balance's own Max, in one press; never the experimental
+      for (const input of $$('input[data-edit="money"]')) {                     // extra-stacks figure for a balance
+        const to = input.getAttribute('max');                                   // whose own switch isn't already on
+        if (to != null && fromDisplay(input.value, 'money', 'int') < Number(to)) { input.value = to; onEdit(input); }
+      }
+      S.mainKey = ''; renderMain();
+      ($('[data-act="mg3-money-all"]:not(:disabled)') || $('#mg3-money-status'))?.focus({preventScroll: true});
       return;
     }
     if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.trophies[f]; delete S.missions[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f]; delete S.garage[f]; eqForget(f); oeForget(f);
@@ -34313,6 +34557,7 @@
     }
     if (el.hasAttribute('data-cp3-q')) { const host = el.closest('[data-cp3-cat]'); if (host) { cp3View(host.dataset.cp3File, host.dataset.cp3Cat).q = el.value; cp3Filter(host); } return; }
     if (el.dataset.osh === 'code') OSH.text = el.value;         // Import a shared outfit: kept across redraws, read by Read the code
+    if (el.dataset.pf === 'code') PF.text = el.value;           // Import a profile: kept across redraws, read by Read it
     if (el.dataset.pp3For) {                    // a slider moves its number field, whose handler does the rest (1.53.0)
       const f = document.getElementById(el.dataset.pp3For);
       if (f) { f.value = el.value; f.dispatchEvent(new Event('input', {bubbles: true})); }
@@ -34431,6 +34676,7 @@
     if (el.dataset.oe !== undefined) onOutfitEditorChange(el);
     if (el.dataset.osh !== undefined) onShareChange(el);
     if (el.dataset.vsh !== undefined) onVshChange(el);
+    if (el.dataset.pfOut !== undefined || el.dataset.pfVeh !== undefined || el.dataset.pf !== undefined) onPfChange(el);
     if (el.dataset.eqOpt !== undefined && el.type === 'checkbox') { const s = slotOf(S.slot); if (s) { const d = draftOf(s.file); d.equip ||= {}; (d.equip[S.wd.who] ||= {equip: [], unequip: []})[el.dataset.eqOpt] = el.checked; } }       // no re-render: the typed hash stays
     if (el.dataset.shStyle !== undefined || el.dataset.shColour !== undefined || el.dataset.shRepair !== undefined) onStoryHair(el);   // Story hairstyles (Lucia)
     if (el.dataset.tt !== undefined) onTattoo(el);   // Tattoos (Clothing & style): Owned and Worn

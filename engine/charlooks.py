@@ -688,10 +688,37 @@ def player_confirmed(p):
     return {**out, 'label': str(e['label'])} if e.get('label') else out
 
 
+# 1.63.1 (reportedonce): one report isn't PLAYER_CONFIRMED's bar (testedflips above: at least two players, no report of
+# it failing since). Rather than drop a single report on the floor until a second one turns up, it goes here instead:
+# {look id: {'who', 'platform', 'result': 'working' | 'not_shown', 'note', 'source'}}. read() carries it as 'reported'
+# (absent once PLAYER_CONFIRMED or PROVEN has the look: those outrank one report either way); the page says "Reported
+# working (unconfirmed)" or "Reported not to show (unconfirmed)" and never "Confirmed". A second, independent report
+# that agrees moves the look to PLAYER_CONFIRMED (or PROVEN, with the save bytes); one that disagrees stays here with
+# both sources noted, same as PLAYER_CONFIRMED's mixed looks (Dre'Quan, Kodak).
+REPORTED = {
+    'jada_watts': {'who': 'lucia', 'platform': 'PS5', 'result': 'not_shown',
+                   'note': 'The preset was applied and saved, but the character still showed as plain Lucia',
+                   'source': 'reported directly by a Save Garage user, 16 Dec 2026 (PS5, 1.63.x), one report so far'},
+}
+
+
+def reported(p):
+    """A single, not-yet-corroborated report of a look (REPORTED) as read() gives it, or None: outranked by
+    PLAYER_CONFIRMED and PROVEN, since either is a stronger, already-corroborated claim about the same look."""
+    if proven(p) or player_confirmed(p):
+        return None
+    e = REPORTED.get(p.get('id'))
+    if not isinstance(e, dict) or p.get('id') == 'own' or (e.get('who') and e['who'] != p.get('who')):
+        return None
+    return {k: str(e.get(k) or '') for k in ('platform', 'result', 'note', 'source')}
+
+
 def _players(entry, p):
-    """read()'s entry of a look, with 'playerConfirmed' when players have reported it working."""
+    """read()'s entry of a look, with 'playerConfirmed' when players have reported it working, and 'reported' for a
+    single not-yet-corroborated report (REPORTED; absent once playerConfirmed or tested is set)."""
     pc = player_confirmed(p)
-    return {**entry, 'playerConfirmed': pc} if pc else entry
+    rp = reported(p)
+    return {**entry, **({'playerConfirmed': pc} if pc else {}), **({'reported': rp} if rp else {})}
 
 
 # 1.58.0 (npcall): the game's other people on the players' bodies, generated from the game's ped data for every ped
@@ -3027,7 +3054,8 @@ def generated():
     global _GEN
     if _GEN is None:
         _GEN = {w: [_short(p) for (x, _), p in PRESETS.items() if x == w and p.get('gen')] for w in WHO}
-    base = _GEN if not PLAYER_CONFIRMED else {w: [_players(e, PRESETS[(w, e['id'])]) for e in g] for w, g in _GEN.items()}
+    base = (_GEN if not PLAYER_CONFIRMED and not REPORTED
+            else {w: [_players(e, PRESETS[(w, e['id'])]) for e in g] for w, g in _GEN.items()})   # the reports as they are now
     s = _session()
     if not s:
         return base
@@ -3061,7 +3089,9 @@ def read(b, lazy=False):
     (the outfit's pieces only NPCs can wear, npc_only(): 1.60.0, npcslot), 'gen': generated (1.58.0),
     'kind': 'cast' | 'people', 'tested': proven on a console (PROVEN, 1.59.0), 'skinUnsure': True when the look's skin
     may not match its character and 'ownSkin' is offered (skin_unsure, 1.60.0; absent otherwise), 'playerConfirmed': {'platform', 'note',
-    'source'} when players reported it working (PLAYER_CONFIRMED, 1.59.0; absent otherwise), 'fromSave': True for a
+    'source'} when players reported it working (PLAYER_CONFIRMED, 1.59.0; absent otherwise), 'reported': {'platform',
+    'result': 'working' | 'not_shown', 'note', 'source'} for a single not-yet-corroborated report (REPORTED, 1.63.1;
+    absent once playerConfirmed or tested is set, or when nobody has reported on the look yet), 'fromSave': True for a
     community save's look (COMMUNITY, 1.59.1; absent otherwise), 'lookNote': how the look's tattoos come (LOOK_NOTES,
     1.61.0; absent otherwise), 'aka': another name the search finds it by (LOOK_NOTES; absent otherwise)}]}, 'characters': {who:
     {'problem', 'detail', 'records': [slot], 'now': preset id | 'own' | 'mixed' | None, 'own': {slot: [[kit, state]]}
