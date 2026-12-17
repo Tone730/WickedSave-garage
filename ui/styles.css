@@ -2843,6 +2843,7 @@ button.w3e-wpic { cursor: pointer; }
 .ns-who-pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; font-size: var(--sg-text-label); font-weight: 600; color: var(--sg-sign-green-text); }
 .ns-who-pick .icon { inline-size: .95rem; block-size: .95rem; }
 .ns-who-wait { font-size: var(--sg-text-label); color: var(--sg-sign-yellow-text); }   /* 1.60.0 (npcnow): a pick not saved yet */
+.ns-who-intact { font-size: var(--sg-text-label); color: var(--sg-ink-3); }   /* 1.63.2 (cacheintact): informational, not a confirmation */
 .ns-who-on { margin-inline-start: auto; color: var(--ns-c); }
 @media (hover: hover) and (pointer: fine) { .ns-who-card:not(.is-on):hover { border-color: rgb(255 255 255 / .3); } }
 .ns-pick { display: grid; gap: var(--sg-space-3); margin-block-start: var(--sg-space-5); }
@@ -2863,6 +2864,7 @@ button.w3e-wpic { cursor: pointer; }
 .ns-card.is-untested .pa-av { --pa-c: color-mix(in oklab, var(--sg-tube-lucia) 45%, var(--sg-surface-3)); }
 .ns-card.is-proven { border-color: color-mix(in oklab, var(--sg-sign-green-text) 45%, var(--sg-line-2)); }
 .ns-card.is-players { border-color: color-mix(in oklab, var(--sg-sign-green-text) 30%, var(--sg-line-2)); }
+.ns-card.is-reported { border-color: color-mix(in oklab, var(--sg-sign-yellow-text) 30%, var(--sg-line-2)); }
 .ns-card.is-picked { border-color: var(--sg-accent-solid); box-shadow: 0 0 0 1px var(--sg-accent-solid); background: var(--sg-surface-3); }
 .ns-card-txt { grid-area: txt; display: grid; gap: .2rem; min-width: 0; }
 .ns-card-n { font-size: 1.02rem; color: var(--sg-text-1); overflow-wrap: anywhere; }

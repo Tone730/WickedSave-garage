@@ -10703,6 +10703,21 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, savebrowse.node(b, int(q['section'][0], 16), p, offset, 200))
             except Exception as e:
                 return self._send(400, {'error': 'bad_request', 'detail': repr(e)[:300]})
+        if path == '/api/savediff':                      # compare two open saves section by section (read-only)
+            q = parse_qs(url.query)
+            name_a, name_b = (q.get('fileA') or [''])[0], (q.get('fileB') or [''])[0]
+            slot_a = slot_by_file(name_a) if STATE['session'] and name_a else None
+            slot_b = slot_by_file(name_b) if STATE['session'] and name_b else None
+            if not slot_a or not slot_b:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                import savediff
+                result = savediff.compare(slot_bytes(slot_a), slot_bytes(slot_b))
+                return self._send(200, dict(result, summary=savediff.summary(result)))
+            except savediff.DiffError as e:
+                return self._send(400, {'error': 'bad_request', 'detail': str(e)[:300]})
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': self._why(e)})
         if path == '/api/world':                        # time of day, health and armour, the characters, levels, capacities, the map and the position (the Teleport tab, while savedit.TELEPORT is on)
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -11257,7 +11272,7 @@ class H(BaseHTTPRequestHandler):
                                 '/api/outfit-editor/check', '/api/outfit-editor/import', '/api/garage/share', '/api/charlooks/check',
                                 '/api/charlooks/custom',   # 1.65.0 (kerosene-165): session store only, nothing written to the save
                                 '/api/garage/import', '/api/garage/remove-preview', '/api/garage/recover-preview', '/api/garage/buildpresets',
-                                '/api/garage/buildpreset-preview') and not xbox_multi:
+                                '/api/garage/buildpreset-preview', '/api/profile/export', '/api/profile/import') and not xbox_multi:
                     raise Fail('selection_changed')
                 if (xbox_multi or path in ('/api/patch', '/api/restore')) and body.get('selectionId') != STATE['selectionId']:
                     raise Fail('selection_changed')
@@ -11590,6 +11605,25 @@ class H(BaseHTTPRequestHandler):
                 except _fl.FeatureError as e:
                     return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None), 'field': getattr(e, 'field', None),
                                             'pieces': pieces})
+            if path in ('/api/profile/export', '/api/profile/import'):  # a whole build, outfits and vehicles together (profileshare.py): nothing written
+                import profileshare
+                import featurelib as _fl
+                try:
+                    if path == '/api/profile/export':
+                        # the client already has each piece from outfit-editor/export and garage/share; this only
+                        # bundles the already-built outfit/vehicle entries (outfitshare/vehicleshare shaped) into one file
+                        outfits, vehicles, label = body.get('outfits'), body.get('vehicles'), body.get('label')
+                        if outfits is not None and (not isinstance(outfits, list) or not outfits):
+                            raise _fl.FeatureError('bad_request')
+                        if vehicles is not None and (not isinstance(vehicles, list) or not vehicles):
+                            raise _fl.FeatureError('bad_request')
+                        text = profileshare.build_file(outfits=outfits, vehicles=vehicles, label=label)
+                        return self._send(200, {'file': text, 'fileExt': profileshare.FILE_EXT})
+                    if 'file' not in body or not isinstance(body['file'], str):
+                        raise _fl.FeatureError('share_empty')
+                    return self._send(200, profileshare.read(body))
+                except _fl.FeatureError as e:
+                    return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
             if path == '/api/patch':                   # every edit for one save in one request
                 slot = body['slot']
                 if not isinstance(slot, str) or not slot_by_file(slot):
