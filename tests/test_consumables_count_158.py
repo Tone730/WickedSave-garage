@@ -319,6 +319,7 @@ const eyeCount = () => 0, eyeEdit = () => ({});   // eye colour (1.67.0, eyecolo
 const fsEdit = () => null;   // the fursuit (fursuit.py), not staged here
 const ndCount = () => 0, ndEdit = () => ({});   // clothes worn over an NPC look (1.60.0, npcdress.py), not staged here
 const scCount = c => (Array.isArray(c?.bankRows) ? c.bankRows.length : 0);
+const gtCount = f => (Array.isArray(f) ? f.length : 0);   // tools given early (giveTools), not staged here
 const S = {drafts: {}, comp: {}};
 eval(app.slice(start, end) + `
 const d = draftOf('F');
