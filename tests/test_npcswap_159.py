@@ -57,9 +57,9 @@ class Engine(unittest.TestCase):
             self.assertNotIn(pid, PROVEN, 'a proven look is already "Proven on PS5/Xbox"')
 
     def test_without_reports_nothing_says_it(self):
-        with mock.patch.dict(L.PLAYER_CONFIRMED, clear=True):
+        with mock.patch.dict(L.PLAYER_CONFIRMED, clear=True), mock.patch.dict(L.REPORTED, clear=True):
             full = L.read(CL.save())
-            self.assertFalse(any('playerConfirmed' in p for w in L.WHO for p in full['presets'][w]))
+            self.assertFalse(any('playerConfirmed' in p or 'reported' in p for w in L.WHO for p in full['presets'][w]))
             self.assertIs(L.generated(), L._GEN)                    # the cached list as it is: nothing added
             _, log = CL.go(CL.save(), 'jason', preset='cal')
             self.assertIs(log[0]['players'], False)
@@ -209,31 +209,38 @@ class Page(unittest.TestCase):
     def test_filters_and_counts(self):
         lucia = [p for p in self.read['presets']['lucia'] if p['id'] != 'own']
         c = self.r['chips']
-        self.assertEqual(list(c), ['all', 'proven', 'players', 'story', 'people'])
-        self.assertEqual([v[0] for v in c.values()], ['All', 'Proven on console', 'Confirmed by players', 'Story characters', 'Other people'])
+        self.assertEqual(list(c), ['all', 'proven', 'players', 'reported', 'story', 'people'])
+        self.assertEqual([v[0] for v in c.values()], ['All', 'Proven on console', 'Confirmed by players', 'Reported once', 'Story characters', 'Other people'])
         self.assertEqual(c['all'][1], len(lucia))
         self.assertEqual(c['proven'][1], 4)
         self.assertEqual(c['players'][1], 2)
+        self.assertEqual(c['reported'][1], 1)                      # jada_watts (REPORTED, not_shown)
         self.assertEqual(c['people'][1], sum(1 for p in lucia if p.get('kind') == 'people'))
-        self.assertEqual(c['story'][1] + c['people'][1], c['all'][1])
+        self.assertEqual(c['story'][1] + c['people'][1], c['all'][1])     # 'story'/'people' go by kind, unaffected by proven/players/reported
         self.assertEqual(self.r['jasonChips']['players'][1], 1)
         self.assertEqual(self.r['jasonChips']['proven'][1], 0)
+        self.assertEqual(self.r['jasonChips']['reported'][1], 0)
 
     def test_statuses(self):
-        """Each card says one status: Proven on PS5/Xbox (PROVEN), Confirmed by players (the fixture), else Not tested
-        yet; the filters show exactly their looks."""
+        """Each card says one status: Proven on PS5/Xbox (PROVEN), Confirmed by players (the fixture), Reported once
+        (REPORTED, unconfirmed), else Not tested yet; the filters show exactly their looks."""
         cards = self.r['cards']
         by = {x[0]: x for x in cards['all']}
         self.assertEqual(len(by), self.r['chips']['all'][1])
         for pid, cls, proven, players, untested, _ in cards['all']:
-            want = 'proven' if pid in PROVEN else 'players' if pid in ('andrea', 'alicia') else 'untested'
+            # jada_watts carries a real REPORTED entry (not_shown); its tag is 'danger', not 'caution', so it isn't
+            # picked up by the 'untested' regex either (that's the point: a single report isn't "not tested yet")
+            want = ('proven' if pid in PROVEN else 'players' if pid in ('andrea', 'alicia')
+                    else 'reported' if pid == 'jada_watts' else 'untested')
             self.assertEqual((proven, players, untested), (want == 'proven', want == 'players', want == 'untested'), pid)
             self.assertIn('is-' + want, cls, pid)
         self.assertEqual({x[0] for x in cards['proven']}, PROVEN)
         self.assertEqual({x[0] for x in cards['players']}, {'andrea', 'alicia'})
+        self.assertEqual({x[0] for x in cards['reported']}, {'jada_watts'})
         order = [x[0] for x in cards['all']]
-        self.assertEqual(set(order[:4]), PROVEN)                  # the groups: proven, then players', then the rest
+        self.assertEqual(set(order[:4]), PROVEN)                  # the groups: proven, then players', then reported, then the rest
         self.assertEqual(set(order[4:6]), {'andrea', 'alicia'})
+        self.assertEqual(order[6], 'jada_watts')
         people = {p['id'] for p in self.read['presets']['lucia'] if p.get('kind') == 'people'}
         self.assertEqual({x[0] for x in cards['people']}, people)
         self.assertTrue(people and not people & {x[0] for x in cards['story']})
@@ -241,7 +248,7 @@ class Page(unittest.TestCase):
     def test_groups_search_and_page(self):
         p = self.r['page']
         heads = re.findall(r'<h4 class="ns-group-h">([^<]+)</h4>', p)
-        self.assertEqual(heads[:3], ['Proven on console', 'Confirmed by players', 'Story characters'])
+        self.assertEqual(heads[:4], ['Proven on console', 'Confirmed by players', 'Reported once (unconfirmed)', 'Story characters'])
         self.assertEqual(len(re.findall(r'class="ns-card ', p)), 48)
         self.assertIn('data-act="ns-more"', p)
         self.assertEqual(self.r['search'], ['andrea'])
