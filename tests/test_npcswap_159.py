@@ -58,9 +58,9 @@ class Engine(unittest.TestCase):
             self.assertNotIn(pid, PROVEN, 'a proven look is already "Proven on PS5/Xbox"')
 
     def test_without_reports_nothing_says_it(self):
-        with mock.patch.dict(L.PLAYER_CONFIRMED, clear=True):
+        with mock.patch.dict(L.PLAYER_CONFIRMED, clear=True), mock.patch.dict(L.REPORTED, clear=True):
             full = L.read(CL.save())
-            self.assertFalse(any('playerConfirmed' in p for w in L.WHO for p in full['presets'][w]))
+            self.assertFalse(any('playerConfirmed' in p or 'reported' in p for w in L.WHO for p in full['presets'][w]))
             g = L.generated()                                       # the cached lists as they are: nothing added
             self.assertEqual(g, {w: L._GEN[w] + L._GEN_LIB[w] for w in L.WHO})
             _, log = CL.go(CL.save(), 'jason', preset='cal')
@@ -293,27 +293,32 @@ class Page(unittest.TestCase):
     def test_jason_filters(self):
         self.assertEqual(self.r['jasonChips']['players'][1], 1)
         self.assertEqual(self.r['jasonChips']['proven'][1], 0)
+        self.assertEqual(self.r['jasonChips']['reported'][1], 0)
 
     def test_statuses(self):
-        """Each card says one status: Proven on PS5/Xbox (PROVEN), Confirmed by players (the fixture), else Not tested
-        yet; the filters show exactly their looks."""
+        """Each card says one status: Proven on PS5/Xbox (PROVEN), Confirmed by players (the fixture), Reported once
+        (REPORTED, unconfirmed), else Not tested yet; the filters show exactly their looks."""
         cards = self.r['cards']
         by = {x[0]: x for x in cards['all']}
         self.assertEqual(len(by), self.r['chips']['all'][1])
         for pid, cls, proven, players, untested, _ in cards['all']:
-            want = 'proven' if pid in PROVEN else 'players' if pid in ('andrea', 'alicia') else 'untested'
+            # jada_watts carries a real REPORTED entry (not_shown); its tag is 'danger', not 'caution', so it isn't
+            # picked up by the 'untested' regex either (that's the point: a single report isn't "not tested yet")
+            want = ('proven' if pid in PROVEN else 'players' if pid in ('andrea', 'alicia')
+                    else 'reported' if pid == 'jada_watts' else 'untested')
             self.assertEqual((proven, players, untested), (want == 'proven', want == 'players', want == 'untested'), pid)
             self.assertIn('is-' + want, cls, pid)
         self.assertEqual({x[0] for x in cards['proven']}, PROVEN)
         self.assertEqual({x[0] for x in cards['players']}, {'andrea', 'alicia'})
+        self.assertEqual({x[0] for x in cards['reported']}, {'jada_watts'})
         order = [x[0] for x in cards['all']]
-        self.assertEqual(set(order[:4]), PROVEN)                  # the groups: proven, then players', then the rest
+        self.assertEqual(set(order[:4]), PROVEN)                  # the groups: proven, then players', then reported, then the rest
         self.assertEqual(set(order[4:6]), {'andrea', 'alicia'})
 
     def test_groups_search_and_page(self):
         p = self.r['page']
         heads = re.findall(r'<h4 class="ns-group-h">([^<]+)</h4>', p)
-        self.assertEqual(heads[:3], ['Proven on console', 'Confirmed by players', 'Story characters'])
+        self.assertEqual(heads[:4], ['Proven on console', 'Confirmed by players', 'Reported once (unconfirmed)', 'Story characters'])
         self.assertEqual(len(re.findall(r'class="ns-card ', p)), 48)
         self.assertIn('data-act="ns-more"', p)
         self.assertEqual(self.r['search'], ['andrea'])

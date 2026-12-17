@@ -268,7 +268,8 @@ class Page(unittest.TestCase):
             value = json.loads(raw).get(self.text())
             self.assertTrue(value, f.name)
             self.assertNotIn('—', value)
-            self.assertEqual(sum(1 for line in raw.splitlines() if line.startswith(json.dumps(self.text(), ensure_ascii=False))), 1)
+            # vi.json alone is saved with a one-space indent per line (still one key per line)
+            self.assertEqual(sum(1 for line in raw.splitlines() if line.lstrip(' ').startswith(json.dumps(self.text(), ensure_ascii=False))), 1, f.name)
 
 
 if __name__ == '__main__':
