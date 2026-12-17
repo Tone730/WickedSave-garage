@@ -316,6 +316,7 @@ const ttCount = () => 0, ttKey = () => '', bbCount = () => 0, bbEdit = () => ({}
 const clCount = () => 0, clEdit = () => ({}), mcCount = () => 0, mcEdit = () => ({}), mcKey = () => '';
 const ndCount = () => 0, ndEdit = () => ({});   // clothes worn over an NPC look (1.60.0, npcdress.py), not staged here
 const scCount = c => (Array.isArray(c?.bankRows) ? c.bankRows.length : 0);
+const gtCount = f => (Array.isArray(f) ? f.length : 0);   // tools given early (giveTools), not staged here
 const S = {drafts: {}, comp: {}};
 eval(app.slice(start, end) + `
 const d = draftOf('F');
