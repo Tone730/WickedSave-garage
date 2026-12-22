@@ -31,7 +31,7 @@ class MoneyHero(unittest.TestCase):
 
     def test_hero_markup_is_placed_before_the_cards(self):
         money = between('  function panelMoney(s) {', '  // ticking the bank')
-        i, j = money.index('moneyHero'), money.index('mg3-money-top')
+        i, j = money.index('moneyHero'), money.index('mx-primary')
         self.assertLess(i, j)
 
     def test_left_counts_by_each_balances_own_max_never_an_unopened_stacks_cap(self):
