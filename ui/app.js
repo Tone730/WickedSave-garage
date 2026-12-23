@@ -19485,6 +19485,7 @@
         ${tool('in', 'Zoom in', ic('plus'))}${tool('out', 'Zoom out', ic('minus'))}${tool('reset', 'Reset view', ic('refresh'))}
         <button type="button" class="btn small quiet" data-act="ga-pol-spin" aria-pressed="${!!vw?.spin}" ${dis}>${ic('refresh')}Turntable</button>
         ${vw?.hasSirens ? `<button type="button" class="btn small quiet" data-act="ga-pol-lights" aria-pressed="${!!vw.sirens.on}" ${dis}>${ic('sparkles')}Light bar</button>` : ''}
+        <button type="button" class="btn small quiet" data-act="ga-pol-freeze" aria-pressed="${!!vw?.frozen}" ${dis}>${vw?.frozen ? 'Resume view' : 'Freeze view'}</button>
       </div>
       <div class="m3d-opts gp-opts">
         ${gpSirenOpts(vw, 'gp', GP.busy)}
@@ -19544,6 +19545,7 @@
       const paint = S.ga.pol.paint[look.id];
       if (paint) GP.viewer.setPaint(paint);
       if (S.ga.pol.lights && GP.viewer.hasSirens) GP.viewer.setSirens(true);
+      if (F3?.picked()) GP.viewer.freeze(true);   // Freeze view (#299): the car is drawn above; freeze just stops the loop and dragging
       GP.key = key; GP.fail = ''; GP.msg = '';
       drawn = true; m3dDrawn(done);
     } catch (e) {
@@ -19625,6 +19627,9 @@
     if (a === 'ga-pol-3d') { gpTurn(b.dataset.do); return; }
     if (a === 'ga-pol-spin') { v.setSpin(!v.spin); gpRefresh(); return; }
     if (a === 'ga-pol-lights') { P.lights = v.setSirens(!v.sirens.on); gpRefresh(); return; }
+    // Freeze view (GitHub #299): stop the turntable, the light bar's flashing and dragging/zoom to save the processor;
+    // a change (paint, config, a camera button) still draws. Remembered across cars in this browser (F3), like m3d.
+    if (a === 'ga-pol-freeze') { F3?.choose(v.freeze(!v.frozen)); gpRefresh(); return; }
     if (a === 'ga-pol-paint') {
       const s = slotOf(S.slot), look = gpLook(S.garage[s.file], P.sel);
       if (look) P.paint[look.id] = b.dataset.rgb;
