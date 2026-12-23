@@ -12666,5 +12666,8 @@
 "That file is too big for a profile file.": "Ce fichier est trop volumineux pour un fichier de profil.",
 "This file was made by a newer version of Save Garage. Update Save Garage, then try again.": "Ce fichier a été créé par une version plus récente de Save Garage. Mettez Save Garage à jour, puis réessayez.",
 "Profile file saved to your downloads.": "Fichier de profil enregistré dans vos téléchargements.",
-"Import a profile": "Importer un profil"
+"Import a profile": "Importer un profil",
+"Freeze view": "Figer la vue",
+"Resume view": "Reprendre la vue",
+"Frozen. Click or tap to resume.": "Figée. Cliquez ou touchez pour reprendre."
 }

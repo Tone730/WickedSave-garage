@@ -12666,5 +12666,8 @@
 "That file is too big for a profile file.": "そのファイルはプロフィールファイルとしては大きすぎます。",
 "This file was made by a newer version of Save Garage. Update Save Garage, then try again.": "このファイルはより新しいバージョンのSave Garageで作られました。Save Garageを更新してからもう一度お試しください。",
 "Profile file saved to your downloads.": "プロフィールファイルをダウンロードに保存しました。",
-"Import a profile": "プロフィールをインポート"
+"Import a profile": "プロフィールをインポート",
+"Freeze view": "表示を一時停止",
+"Resume view": "表示を再開",
+"Frozen. Click or tap to resume.": "一時停止中です。クリックまたはタップで再開します。"
 }

@@ -12666,5 +12666,8 @@
 "That file is too big for a profile file.": "該文件對於檔案文件來說太大了。",
 "This file was made by a newer version of Save Garage. Update Save Garage, then try again.": "此文件是由更新版本的 Save Garage 建立的。請先更新 Save Garage，然後再試一次。",
 "Profile file saved to your downloads.": "檔案文件已儲存到你的下載文件夾。",
-"Import a profile": "匯入檔案"
+"Import a profile": "匯入檔案",
+"Freeze view": "凍結檢視",
+"Resume view": "繼續檢視",
+"Frozen. Click or tap to resume.": "已凍結。點一下或輕觸以繼續。"
 }

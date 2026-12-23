@@ -12666,5 +12666,8 @@
  "That file is too big for a profile file.": "Tệp đó quá lớn để là một tệp hồ sơ.",
  "This file was made by a newer version of Save Garage. Update Save Garage, then try again.": "Tệp này được tạo bởi một phiên bản Save Garage mới hơn. Hãy cập nhật Save Garage rồi thử lại.",
  "Profile file saved to your downloads.": "Đã lưu tệp hồ sơ vào thư mục tải xuống của bạn.",
- "Import a profile": "Nhập hồ sơ"
+ "Import a profile": "Nhập hồ sơ",
+ "Freeze view": "Đóng băng chế độ xem",
+ "Resume view": "Tiếp tục chế độ xem",
+ "Frozen. Click or tap to resume.": "Đã đóng băng. Nhấp hoặc chạm để tiếp tục."
 }

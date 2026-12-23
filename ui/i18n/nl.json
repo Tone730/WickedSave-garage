@@ -12666,5 +12666,8 @@
 "That file is too big for a profile file.": "Dat bestand is te groot voor een profielbestand.",
 "This file was made by a newer version of Save Garage. Update Save Garage, then try again.": "Dit bestand is gemaakt met een nieuwere versie van Save Garage. Werk Save Garage bij en probeer het opnieuw.",
 "Profile file saved to your downloads.": "Profielbestand opgeslagen in je downloads.",
-"Import a profile": "Een profiel importeren"
+"Import a profile": "Een profiel importeren",
+"Freeze view": "Weergave bevriezen",
+"Resume view": "Weergave hervatten",
+"Frozen. Click or tap to resume.": "Bevroren. Klik of tik om verder te gaan."
 }

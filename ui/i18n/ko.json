@@ -12666,5 +12666,8 @@
 "That file is too big for a profile file.": "해당 파일은 프로필 파일치고는 너무 큽니다.",
 "This file was made by a newer version of Save Garage. Update Save Garage, then try again.": "이 파일은 더 새로운 버전의 Save Garage에서 만들어졌습니다. Save Garage를 업데이트한 다음 다시 시도하세요.",
 "Profile file saved to your downloads.": "프로필 파일이 다운로드 폴더에 저장되었습니다.",
-"Import a profile": "프로필 가져오기"
+"Import a profile": "프로필 가져오기",
+"Freeze view": "화면 정지",
+"Resume view": "화면 재생",
+"Frozen. Click or tap to resume.": "정지됨. 클릭하거나 탭하면 다시 시작합니다."
 }

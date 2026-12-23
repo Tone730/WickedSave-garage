@@ -12666,5 +12666,8 @@
 "That file is too big for a profile file.": "Bu dosya bir profil dosyası için çok büyük.",
 "This file was made by a newer version of Save Garage. Update Save Garage, then try again.": "Bu dosya Save Garage’in daha yeni bir sürümüyle oluşturulmuş. Save Garage’i güncelle, sonra tekrar dene.",
 "Profile file saved to your downloads.": "Profil dosyası indirilenler klasörüne kaydedildi.",
-"Import a profile": "Bir profil içe aktar"
+"Import a profile": "Bir profil içe aktar",
+"Freeze view": "Görünümü dondur",
+"Resume view": "Görünümü sürdür",
+"Frozen. Click or tap to resume.": "Donduruldu. Devam etmek için tıklayın veya dokunun."
 }
