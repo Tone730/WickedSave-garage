@@ -6913,6 +6913,10 @@
   // and Normal otherwise: never High unless picked, and High never loads by itself (the Load button). A page that ended
   // while a 3D view loaded (Q3.recover, at the start) or a view whose WebGL context was lost (m3dLost) goes to Simple.
   const Q3 = window.SGQuality3D || null;
+  // Freeze view (ui/freeze3d.js, GitHub #299): one remembered on/off pick for the showroom's car views (Mod shop,
+  // Police & emergency, View in 3D for a vehicle). Stops the turntable and the light bars' flashing, and dragging
+  // and wheel zoom, to save the processor on a slow computer; a change still draws. Off until the player turns it on.
+  const F3 = window.SGFreeze3D || null;
   // a page that ended while the studio's HD models loaded (1.60.0): HD models off from then on, as High goes to Simple
   try { if (Q3?.recover()?.kind === 'studio-hd') localStorage.setItem('sg.studio.hd', '0'); } catch { /* storage off */ }
   // EXPCODES' FORK: in Car Editor Studio, a car drawn from the imported high-quality files starts on High until the player
@@ -7107,6 +7111,7 @@
     const veh = r.from === 'assets' && kind === 'vehicle';
     const wearable = kind === 'garment' && r.from === 'assets' && r.item && !!w3dChar(r.who);
     let turning = kind === 'garment' && motionOK(), wear = wearable && info.wear === '1';
+    let frozen = veh && !!F3?.picked();
     const gv = veh ? r.garage : null;
     const configs = gv ? Object.keys(gv.configs) : veh ? Object.keys(r.configs || {}) : [];
     // a game configuration look opens on its own configuration (info.config, data-config on its 3D button)
@@ -7130,6 +7135,7 @@
         <button type="button" class="btn small quiet" data-m3d="out" disabled>${ic('minus')}Zoom out</button>
         <button type="button" class="btn small quiet" data-m3d="reset" disabled>${ic('refresh')}Reset view</button>
         ${kind === 'garment' ? `<button type="button" class="btn small quiet" data-m3d="spin" aria-pressed="false" disabled>Turntable</button>` : ''}
+        ${veh ? `<button type="button" class="btn small quiet" data-m3d="freeze" aria-pressed="false" disabled>Freeze view</button>` : ''}
       </div>
       ${wearable ? `<div class="m3d-opts"><label class="toggle small"><input type="checkbox" role="switch" data-m3d-wear disabled${wear ? ' checked' : ''}><span class="track" aria-hidden="true"></span> ${esc(T(`On ${whoName(r.who)}`))}</label></div>` : ''}
       ${veh && (r.paint?.length || gv) ? `<div class="m3d-opts"><label class="m3d-opt">Paint colour <input type="color" value="${esc(gv?.configs[gvFirst]?.paint || '#b01818')}" data-m3d-paint aria-describedby="m3d-paint-note" disabled></label>` : veh && configs.length ? '<div class="m3d-opts">' : ''}${veh && configs.length ? `<label class="m3d-opt">Configuration <select data-m3d-config disabled>${gv ? '' : '<option value="">Standard</option>'}${configs.map(c => `<option value="${esc(c)}" data-no-i18n${c === gvFirst ? ' selected' : ''}>${esc(c)}${gv?.configs[c].emergency ? ' · ' + esc(T('Police or emergency')) : ''}</option>`).join('')}</select></label>` : ''}${veh && (r.paint?.length || gv || configs.length) ? '</div>' : ''}
@@ -7144,6 +7150,16 @@
     const say = (text, err) => { msg.textContent = text ? T(text) : ''; msg.classList.toggle('is-err', !!err); };
     const ready = on => { for (const b of $$('[data-m3d]:not([data-m3d="close"]), [data-m3d-paint], [data-m3d-config], [data-m3d-wear]', d)) b.disabled = !on; };
     const spun = () => { viewer?.setSpin(turning && !wear); d.querySelector('[data-m3d="spin"]')?.setAttribute('aria-pressed', String(turning && !wear)); };
+    // Freeze view (GitHub #299): the showroom only, remembered across openings of this dialog (F3). The frozen note
+    // replaces any other status text while it applies; closing or clearing it (say()) elsewhere clears the note too.
+    const frz = () => {
+      if (!veh) return;
+      viewer?.freeze(frozen);
+      const b = d.querySelector('[data-m3d="freeze"]');
+      b?.setAttribute('aria-pressed', String(frozen));
+      if (b) b.textContent = T(frozen ? 'Resume view' : 'Freeze view');
+      if (frozen) say('Frozen. Click or tap to resume.'); else if (msg.textContent === T('Frozen. Click or tap to resume.')) say('');
+    };
     const fail = code => {
       spin.hidden = true; ready(false);
       say(M3D_ERR[code] || M3D_ERR.offline, true);
@@ -7199,7 +7215,7 @@
         else if (r.from === 'assets' && r.tint) { viewer.clear(); await viewer.setSlot('piece', r.src, {tint: r.tint, ...opts}); }
         else await viewer.show(r.src, opts);
         if (sig.aborted || viewer !== v0) { done(); return; }
-        spin.hidden = true; ready(true); say(lostMsg); spun();
+        spin.hidden = true; ready(true); say(lostMsg); spun(); frz();
         m3dDrawn(done);
       } catch (e) {
         done();
@@ -7227,11 +7243,14 @@
     };
     d.addEventListener('click', e => {
       if (e.target === d) { d.close(); return; }
+      // Frozen (GitHub #299): clicking the picture resumes, the same as the Freeze view button, instead of turning it
+      if (frozen && e.target.closest('.m3d-stage')) { frozen = false; F3?.choose(false); frz(); return; }
       const b = e.target.closest('[data-m3d]');
       if (!b || b.disabled) return;
       if (b.dataset.m3d === 'close') d.close();
       else if (b.dataset.m3d === 'retry') run();
       else if (b.dataset.m3d === 'spin') { turning = !(turning && !wear); if (turning && wear) { wear = false; const w = d.querySelector('[data-m3d-wear]'); if (w) w.checked = false; run(); } else spun(); }
+      else if (b.dataset.m3d === 'freeze') { frozen = !frozen; F3?.choose(frozen); frz(); }
       else act(b.dataset.m3d);
     });
     d.addEventListener('input', e => { if (e.target.matches('[data-m3d-paint]')) viewer?.setPaint(e.target.value); });

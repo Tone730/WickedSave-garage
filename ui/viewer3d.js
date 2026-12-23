@@ -1431,6 +1431,7 @@ function studioRoom() {
 //   loadAssembly({files, hidden, paint}, opts)  a car from several files (body, parts, decals) as one model
 //   setQuality('hd' | 'web')    pixel ratio, shadows, texture filtering (the files are the caller's choice)
 //   setSpin(on), setSirens(on)  the turntable; the light bars (steady when the system asks for reduced motion)
+//   freeze(on)                  Freeze view (#299): stop the loop and dragging/zoom; render() still draws a change
 //   setSirenPattern(p)          'patrol' (red and blue), 'amber' or 'steady' (pull request #132 by NexusRisen); each
 //                               flashing one changes at most about 3 times a second (WCAG 2.3.1), and none flashes
 //                               with reduced motion on
@@ -3306,14 +3307,26 @@ export class Showroom extends Viewer {
   }
   setSpin(on, byUser = false) {
     this.spin = !!on;
-    this.controls.autoRotate = this.spin;
+    this.controls.autoRotate = this.spin && !this.frozen;
     if (byUser) this.host.dispatchEvent(new CustomEvent('sg-spin', {detail: this.spin}));
     this.tick();
   }
+  // Freeze view (GitHub #299): the turntable and the light bars' flashing stop redrawing every frame, and dragging
+  // and wheel zoom are off, so the wheel or a swipe scrolls the page around the view instead. The last frame stays
+  // on screen; a change (garment, part, paint, lighting, a camera button, resize) still draws once through render(),
+  // which does not go through the loop. Not on the plain Viewer (the Wardrobe, a garment's View in 3D): those already
+  // draw on demand, so there is nothing continuous there to stop.
+  get frozen() { return !!this._frozen; }
+  freeze(on) {
+    this._frozen = !!on;
+    this.controls.enabled = !this._frozen;
+    this.tick();
+    return this._frozen;
+  }
   // the frame loop runs only while something moves (the turntable, flashing lamps) and the page is visible
   tick() {
-    const moving = this.renderer && !this.lost && (this.spin || (this.sirens.on && !REDUCED() && this.sirens.pattern !== 'steady')) && document.visibilityState !== 'hidden';
-    this.controls.autoRotate = !!this.spin;
+    const moving = !this.frozen && this.renderer && !this.lost && (this.spin || (this.sirens.on && !REDUCED() && this.sirens.pattern !== 'steady')) && document.visibilityState !== 'hidden';
+    this.controls.autoRotate = !!this.spin && !this.frozen;
     if (!moving) { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.render(); return; }
     if (this.raf) return;
     const step = () => {
