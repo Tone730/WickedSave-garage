@@ -10511,6 +10511,7 @@
 "Share a whole build": "Compartir todo un conjunto",
 "One file for an outfit pick and a car pick together, so sharing “my build” is one download and one import instead of two files side by side. Exporting bundles the ready-made Saved outfits and shareable parked vehicles you pick here; nothing from either list is placed until you choose where, exactly as Import a shared outfit and Import a shared car already do on their own.": "Un solo archivo para un conjunto de ropa y un coche a la vez, para que compartir “mi conjunto” sea una descarga y una importación en lugar de dos archivos por separado. Exportar agrupa los conjuntos de ropa guardados y los vehículos aparcados que se pueden compartir que elijas aquí; nada de ninguna de las dos listas se coloca hasta que elijas dónde, igual que ya hacen Importar un conjunto de ropa compartido e Importar un coche compartido por su cuenta.",
 "This save has no saved outfit or shareable vehicle yet.": "Esta partida aún no tiene ningún conjunto de ropa guardado ni vehículo que se pueda compartir.",
+"Name (optional)": "Nombre (opcional)",
 "My build": "Mi conjunto",
 "Download profile": "Descargar perfil",
 "Profile file": "Archivo de perfil",

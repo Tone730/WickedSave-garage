@@ -10512,6 +10512,7 @@
 "One file for an outfit pick and a car pick together, so sharing “my build” is one download and one import instead of two files side by side. Exporting bundles the ready-made Saved outfits and shareable parked vehicles you pick here; nothing from either list is placed until you choose where, exactly as Import a shared outfit and Import a shared car already do on their own.": "의상 선택과 차량 선택을 하나의 파일로 묶어, “내 조합”을 공유하는 것이 두 개의 파일 대신 한 번의 다운로드와 한 번의 가져오기가 되게 합니다. 내보내기는 여기서 고른 저장된 의상과 공유 가능한 주차된 차량을 하나로 묶습니다. 어디에 둘지 직접 고르기 전까지는 어느 목록의 것도 배치되지 않습니다. 이는 공유된 의상 가져오기와 공유된 차량 가져오기가 이미 스스로 하고 있는 것과 동일합니다.",
 "This save has no saved outfit or shareable vehicle yet.": "이 저장 데이터에는 아직 저장된 의상이나 공유 가능한 차량이 없습니다.",
 "Name (optional)": "이름 (선택)",
+"Police look for this car": "이 차의 경찰 외형",
 "My build": "내 조합",
 "Download profile": "프로필 다운로드",
 "Profile file": "프로필 파일",

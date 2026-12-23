@@ -10511,6 +10511,7 @@
 "Share a whole build": "Поделиться целым образом",
 "One file for an outfit pick and a car pick together, so sharing “my build” is one download and one import instead of two files side by side. Exporting bundles the ready-made Saved outfits and shareable parked vehicles you pick here; nothing from either list is placed until you choose where, exactly as Import a shared outfit and Import a shared car already do on their own.": "Один файл для выбранного наряда и выбранной машины вместе, чтобы поделиться «моим образом» можно было одним скачиванием и одним импортом, а не двумя отдельными файлами. Экспорт объединяет готовые сохранённые наряды и доступные для передачи припаркованные машины, которые вы выберете здесь; ничего из обоих списков не применяется, пока вы не выберете куда, точно так же, как это уже делают Импорт полученного наряда и Импорт полученной машины.",
 "This save has no saved outfit or shareable vehicle yet.": "В этом сохранении пока нет ни сохранённых нарядов, ни машин, доступных для передачи.",
+"Name (optional)": "Имя (необязательно)",
 "My build": "Мой образ",
 "Download profile": "Скачать профиль",
 "Profile file": "Файл профиля",

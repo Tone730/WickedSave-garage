@@ -10511,6 +10511,7 @@
 "Share a whole build": "شارك مظهرًا كاملًا",
 "One file for an outfit pick and a car pick together, so sharing “my build” is one download and one import instead of two files side by side. Exporting bundles the ready-made Saved outfits and shareable parked vehicles you pick here; nothing from either list is placed until you choose where, exactly as Import a shared outfit and Import a shared car already do on their own.": "ملف واحد لاختيار زي واختيار سيارة معًا، لتكون مشاركة “مظهري” تحميلًا واحدًا واستيرادًا واحدًا بدلًا من ملفين منفصلين. يجمع التصدير الأزياء المحفوظة الجاهزة والمركبات المركونة القابلة للمشاركة التي تختارها هنا؛ لا شيء من أي من القائمتين يُوضع حتى تختار مكانه، تمامًا مثلما تفعل بالفعل ميزتا «استيراد زي تمت مشاركته» و«استيراد سيارة تمت مشاركتها».",
 "This save has no saved outfit or shareable vehicle yet.": "لا يوجد بهذا الحفظ بعد أي زي محفوظ أو مركبة قابلة للمشاركة.",
+"Name (optional)": "الاسم (اختياري)",
 "My build": "مظهري",
 "Download profile": "تنزيل الملف الشخصي",
 "Profile file": "ملف شخصي",

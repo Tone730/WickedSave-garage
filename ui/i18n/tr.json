@@ -10511,6 +10511,7 @@
 "Share a whole build": "Tüm görünümü paylaş",
 "One file for an outfit pick and a car pick together, so sharing “my build” is one download and one import instead of two files side by side. Exporting bundles the ready-made Saved outfits and shareable parked vehicles you pick here; nothing from either list is placed until you choose where, exactly as Import a shared outfit and Import a shared car already do on their own.": "Bir kıyafet seçimi ile bir araba seçimi için tek bir dosya, böylece “görünümümü” paylaşmak iki ayrı dosya yerine tek bir indirme ve tek bir içe aktarma olur. Dışa aktarma burada seçtiğin hazır kaydedilmiş kıyafetleri ve paylaşılabilir park edilmiş araçları bir araya getirir; iki listeden hiçbir şey, nereye koyacağını seçmeden yerleştirilmez, tam olarak Paylaşılan bir kıyafeti içe aktar ve Paylaşılan bir arabayı içe aktar özelliklerinin kendi başına zaten yaptığı gibi.",
 "This save has no saved outfit or shareable vehicle yet.": "Bu kayıtta henüz kaydedilmiş bir kıyafet ya da paylaşılabilir bir araç yok.",
+"Name (optional)": "Ad (isteğe bağlı)",
 "My build": "Görünümüm",
 "Download profile": "Profili indir",
 "Profile file": "Profil dosyası",

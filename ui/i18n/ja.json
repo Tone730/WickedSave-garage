@@ -10511,6 +10511,7 @@
 "Share a whole build": "ビルド一式を共有",
 "One file for an outfit pick and a car pick together, so sharing “my build” is one download and one import instead of two files side by side. Exporting bundles the ready-made Saved outfits and shareable parked vehicles you pick here; nothing from either list is placed until you choose where, exactly as Import a shared outfit and Import a shared car already do on their own.": "服装の選択と車の選択をひとつのファイルにまとめて、「自分のビルド」を共有するのが、2つのファイルに分ける代わりにむ1回のダウンロードと1回のインポートで済むようにします。エクスポートでは、ここで選んだ保存済みのコーデと共有可能な駐車中の車をまとめて入れます。どちらのリストも、「共有されたコーデをインポート」と「共有された車をインポート」がすでにしているのと同じように、どこに入れるかを自分で選ぶまでは何も配置されません。",
 "This save has no saved outfit or shareable vehicle yet.": "このセーブデータには、まだ保存済みのコーデも共有可能な車もありません。",
+"Name (optional)": "名前（任意）",
 "My build": "自分のビルド",
 "Download profile": "プロフィールをダウンロード",
 "Profile file": "プロフィールファイル",
