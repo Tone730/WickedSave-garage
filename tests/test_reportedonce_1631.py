@@ -44,7 +44,8 @@ class Engine(unittest.TestCase):
         with mock.patch.dict(L.REPORTED, clear=True), mock.patch.dict(L.PLAYER_CONFIRMED, clear=True):
             full = L.read(CL.save())
             self.assertFalse(any('reported' in p or 'playerConfirmed' in p for w in L.WHO for p in full['presets'][w]))
-            self.assertIs(L.generated(), L._GEN)
+            g = L.generated()
+            self.assertEqual(g, {w: L._GEN[w] + L._GEN_LIB[w] for w in L.WHO})
 
     def test_fixture_entry_is_read(self):
         """andrea is hand-authored ("src": "game"), so read() carries it whether or not lazy is set; ali is generated
