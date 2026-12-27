@@ -2149,7 +2149,7 @@
 
   // views outside the steps, opened from the masthead, the footer or a Help link; the steps stay as they are under them
   // (1.62.0, discordtab-162: Join Discord, from its pill in the masthead and Find a feature)
-  const SIDE = ['credits', 'help', 'usage', 'discord', 'safety'];
+  const SIDE = ['credits', 'help', 'usage', 'discord', 'safety', 'recentsaves'];
   // the screen to show: Credits or Help when one was opened, else the step the flow is at
   // the Xbox cloud transfer (pull request #120, ui/xbox-download.js): only on Windows, once chosen there;
   // everywhere else this is false and the steps below are the PS5's, as before
@@ -2856,7 +2856,7 @@
   function declutter() {
     if (declutterQueued) return;
     declutterQueued = true;
-    requestAnimationFrame(() => { declutterQueued = false; pbRevealAll(main); if (['help', 'credits', 'usage', 'discord', 'safety'].includes(S.shownView)) return; clampLong(); foldWarnings(); });
+    requestAnimationFrame(() => { declutterQueued = false; pbRevealAll(main); if (['help', 'credits', 'usage', 'discord', 'safety', 'recentsaves'].includes(S.shownView)) return; clampLong(); foldWarnings(); });
   }
   // parts drawn later (a tab's data, a job box) and a details opened by hand get the same treatment
   new MutationObserver(declutter).observe(main, {childList: true, subtree: true});
@@ -2953,7 +2953,7 @@
       ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     S.mainKey = key; S.shownView = view;
     const scroll = window.scrollY, inner = keepScrolls(), editor = view === 'edit' ? keepEditor(newView) : null;
-    main.innerHTML = (xboxUI() && view === 'edit' ? window.SGXboxFlow.editorNav() : '') + ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp, usage: viewUsage, discord: viewDiscord, safety: viewSafety})[view]();
+    main.innerHTML = (xboxUI() && view === 'edit' ? window.SGXboxFlow.editorNav() : '') + ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp, usage: viewUsage, discord: viewDiscord, safety: viewSafety, recentsaves: viewRecentSaves})[view]();
     if (view === 'edit') fitSections();
     if (xboxUI() && view === 'edit') main.insertAdjacentHTML('beforeend', window.SGXboxFlow.editorSend());
     const kept = editor ? editor() : false;      // the wardrobe editor: the same elements, patched (keepEditor), before anything mounts in it
@@ -2983,7 +2983,7 @@
     if (main.querySelector('[data-ge3d-host]')) geMount(); else if (GE.viewer || S.ga.ge.want) geClose();   // the 3D garage editor
     // the long texts shortened (More help) and the warnings folded now, not a frame later: the page has its final height
     // before its scroll goes back, so nothing moves after (the 1.52.0 jump of 100 to 200 pixels on every pick)
-    if (!['help', 'credits', 'usage', 'discord', 'safety'].includes(view)) { clampLong(); foldWarnings(); }
+    if (!['help', 'credits', 'usage', 'discord', 'safety', 'recentsaves'].includes(view)) { clampLong(); foldWarnings(); }
     if (view === 'edit') {                       // the save chosen stays in view in its row, which scrolls sideways on phones
       afterEdit(); savesRowShow(); window.scrollTo(0, scroll);
       if (kept) editor.anchor();
@@ -33369,6 +33369,55 @@
         + `<a class="btn small" href="https://savegarage.dev/custom-roles" target="_blank" rel="noopener noreferrer" data-act="roles">${ic('palette')}Get a custom role</a></div>`
         + para('Tipping is up to you, and every feature stays free. Reporting a problem or telling a friend about Save Garage helps too.')]]]];
 
+  // Recent saves (1.70.0, engine/recentsaves.py): a dated checkpoint of every save made in the editor on this
+  // computer, kept so an earlier version can still be found and downloaded even after further edits. Not part of the
+  // main polled state (st), so its own data is fetched on demand and kept in S.recentSaves; recentSavesLoad forces a
+  // redraw once the fetch settles, the same way S.consoles does for Connect's Discover.
+  function recentSavesLoad(force) {
+    if (!force && (S.recentSaves?.list || S.recentSaves?.busy)) return;
+    S.recentSaves = {...(S.recentSaves || {}), busy: true, err: null};
+    api('/api/recent-saves').then(r => { S.recentSaves = {list: r.entries || [], busy: false, err: null}; })
+      .catch(e => { S.recentSaves = {list: S.recentSaves?.list || null, busy: false, err: e}; })
+      .finally(() => { S.mainKey = ''; renderMain(); });
+  }
+  function viewRecentSaves() {
+    if (!S.recentSaves) recentSavesLoad();
+    const r = S.recentSaves || {};
+    const lang = document.documentElement.lang || undefined;
+    const when = iso => { try { return new Date(iso).toLocaleString(lang, {dateStyle: 'medium', timeStyle: 'short'}); } catch { return iso; } };
+    const rows = (r.list || []).map(x => `<div class="panel" data-recent="${esc(x.id)}">
+        <h2 class="h3" data-no-i18n>${esc(x.slotLabel || x.innerName || '')}</h2>
+        <dl class="kv">
+          <dt>Kept</dt><dd data-no-i18n>${esc(when(x.createdAt))}</dd>
+          <dt>Save type</dt><dd>${esc(x.actionLabel || x.action)} · ${esc(x.platformLabel || '')}</dd>
+          ${x.mission ? `<dt>Mission</dt><dd data-no-i18n>${esc(x.mission)}</dd>` : ''}
+        </dl>
+        ${(x.changes || []).length ? `<p class="detail">${esc((x.changes || []).slice(0, 12).join(', '))}${x.changes.length > 12 ? ` … and ${nf.format(x.changes.length - 12)} more` : ''}</p>` : ''}
+        <div class="row"><a class="btn small" href="/api/recent-saves/download?id=${encodeURIComponent(x.id)}" download data-no-i18n>${ic('download')}Download</a>
+          <button type="button" class="btn small quiet" data-act="recent-delete" data-id="${esc(x.id)}">${ic('trash')}Delete</button></div>
+      </div>`).join('');
+    return `${sideBack(S.state)}<section class="title-card"><h1>Recent saves</h1>
+        <p>A dated checkpoint of every save made in the editor on this computer, kept so an earlier version can still be found. Saving the same open save again replaces its checkpoint here; it never touches the real save on a PS5 or Xbox.</p></section>
+      <div class="stack">
+        ${r.busy && !r.list ? `<p class="detail">${ic('spinner')} Loading…</p>` : ''}
+        ${r.err ? problemCard(r.err, {compact: true}) : ''}
+        ${r.list && !r.list.length ? '<p class="detail">Nothing kept here yet. It fills in the next time you save edits in the editor.</p>' : ''}
+        ${rows}
+        <div class="row"><button class="btn primary" data-act="go" data-view="back">Continue${ic('arrow-right', 1)}</button></div>
+      </div>`;
+  }
+
+  async function recentDelete(b) {
+    const id = b.dataset.id;
+    if (!confirm(T('Delete this from Recent saves? This only removes the kept copy on this computer; it never touches a real save on a PS5 or Xbox.'))) return;
+    b.disabled = true;
+    try {
+      const r = await api('/api/recent-saves/delete', {id});
+      S.recentSaves = {list: r.entries || [], busy: false, err: null};
+      S.mainKey = ''; renderMain();
+    } catch (e) { b.disabled = false; problemToast(e); }
+  }
+
   // Usage view (owner tool, not linked anywhere): open #usage in the address bar. Shows how the decryption service is
   // answering and, when a personal worker is set, how often it has stepped in. Reads state only; no controls.
   function viewUsage() {
@@ -33542,6 +33591,7 @@
     ['My jet or helicopter isn’t in ScooterBrothers', ['Help'], 'jet lazer plane helicopter aircraft not in scooterbrothers cant call deliver unregistered not registered to me missing', {help: ['edit', 'jet-call']}],
     ['3D quality', ['Help'], '3d quality simple normal high detail slow memory phone graphics model viewer reload crash', {help: ['edit', '3d-quality']}],
     ['Credits', [], 'contributors thanks image credits', {view: 'credits'}],
+    ['Recent saves', [], 'recent saves history checkpoint kept on this computer download delete earlier version undo', {view: 'recentsaves'}],
     // 1.62.0 (discordtab-162): the Discord page, by what people come to it for (its words are translated, DC_WORDS)
     ['Join Discord', [], DC_WORDS, {view: 'discord'}],
     ['Is Save Garage safe?', [], SAFE_WORDS, {view: 'safety'}],
@@ -35625,7 +35675,7 @@
          ${platState('local').result?.target === 'vodka' ? '' : `<div class="row"><button class="btn primary" data-act="vodka-goto">${ic('pc')}Put it in VODKA’s saves</button></div>`}`
       : st.localEdit && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits saved on this computer</span>${slotLine(s)}<small>${xboxUI() ? 'Edit another save, or send them back to Xbox.' : 'Export the file, or prepare to send it to the PS5.'}</small></div>
-         <div class="row"><button class="btn primary" data-act="local-goto-export">${ic('download')}Go to export</button></div>`
+         <div class="row"><button class="btn primary" data-act="local-goto-export">${ic('download')}Go to export</button><button class="btn quiet" data-act="go" data-view="recentsaves">${ic('time')}Recent saves</button></div>`
       : s.modified && s.sentEdits && !isDirty      // 1.70.0 (arran592_26103): the PS5 has them, so nothing waits (engine edits_sent)
       ? `<div class="sum"><span id="pending-title">Edits sent to the PS5</span>${slotLine(s)}<small><span>The PS5 has taken them.</span> <span>Load it from Load Game, or with Continue for the Autosave.</span></small></div>
          <div class="row">${canUndoSaved(s) ? '<button class="btn quiet" data-act="undo-saved">' + ic('restore') + 'Undo these edits</button>' : ''}<button class="btn" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`
@@ -35639,6 +35689,7 @@
            <button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}${saving ? ' aria-busy="true"' : ''}>${ic(saving ? 'spinner' : 'save')}${saving ? 'Saving…' : 'Save edits to this save'}</button></div>`
       : `<div class="sum"><span id="pending-title">Edits saved</span>${slotLine(s)}<small>${n === 1 ? '1 change.' : `${n} changes.`} ${xboxUI() ? 'Edit another save, or send them back to Xbox.' : 'Edit another save, or send them back to the PS5.'}</small></div>
          <div class="row"><button class="btn quiet" data-act="review" aria-expanded="${S.reviewOpen}">${S.reviewOpen ? 'Hide list' : 'Review'}</button>${canUndoSaved(s) ? '<button class="btn quiet" data-act="undo-saved">' + ic('restore') + 'Undo these edits</button>' : ''}${copyButton(st)}${saveAllButton(st, busy)}
+           <button class="btn quiet" data-act="go" data-view="recentsaves">${ic('time')}Recent saves</button>
            <button class="btn primary" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`;
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${c.plain != null ? esc(c.plain) : `${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}`}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
@@ -36068,6 +36119,7 @@
     if (a === 'enc-export') { encExport(); return; }                    // the edited save encrypted again for the PS5
     if (a === 'saved-edit') { openLocalSave('/api/local-reopen', {id: b.dataset.id}); return; }
     if (a === 'local-delete') { deleteLocalItem(b); return; }
+    if (a === 'recent-delete') { recentDelete(b); return; }
     if (a === 'remove-save') { removeSave(b); return; }                 // 1.60.1: out of the send-back (removedSaves)
     if (a === 'put-back-save') { putBackSave(b); return; }
     if (a === 'garlic-cloud-list') {

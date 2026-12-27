@@ -91,7 +91,9 @@ In detail:
   (local-file editing and the PS5-download path's `patch_prepare`/`patch_finish`, `engine/app.py`) writes a
   checkpoint; a send-back to a PS5 or Xbox, and Download Copy, are not wired to it yet, since this computer cannot
   test a real console transfer. Recording a checkpoint never raises and never touches the real save: a failure (a
-  full drive, say) is logged and otherwise ignored (`_record_recent_save` in `engine/app.py`).
+  full drive, say) is logged and otherwise ignored (`_record_recent_save` in `engine/app.py`). A Recent saves panel
+  (open it from the Edit step's Save edits bar, or search "Recent saves") lists, downloads and deletes these
+  checkpoints from the page (`ui/app.js`).
 
 ### Services and libraries
 
