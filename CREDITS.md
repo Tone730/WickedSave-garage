@@ -75,6 +75,11 @@ In detail:
   with the MIT licence's notice at its top.
   Since 1.49.0, 27 garment, hair and costume-piece names it holds that Save Garage had no name for are in
   `engine/outfitdata.py` (`NAMES`), for the readable names (`engine/garmentnames.py`).
+  286 item names (clothing, car parts and consumables) its `data/save/items.tsv` carries at `confirmed` confidence
+  (at commit 35ce734, 22 December 2026) and `engine/itemnames.py`'s own `ITEM_LABELS` had none for yet are added
+  there now, keeping the table's existing sort-by-hash order; `data/save/items.tsv` is that table's own save-tables
+  section (sourced from Save Garage itself and the game files, not from its `data/community/` merge, so its MIT
+  licence covers it in full).
 
 ### Services and libraries
 
