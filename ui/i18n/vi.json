@@ -2629,6 +2629,7 @@
  "Equip item by hash": "Trang bị vật phẩm theo hàm băm",
  "Outfit editor": "Trình chỉnh sửa trang phục",
  "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "Dữ liệu quần áo đặt tên cho quần áo bằng cách băm tên tệp mẫu của trò chơi mà nó liệt kê và liên kết từng quần áo với mẫu của nó.",
+ "The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "Lịch sử Lưu gần đây, một điểm kiểm tra có ngày tháng của mỗi bản lưu được giữ trên máy tính này, được chuyển thể từ đó.",
  "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "trình chỉnh sửa Trang phục, Vật phẩm trang bị theo hàm băm và ghi chú quần áo, bảy từ StateName (trong số đó có áo phông được nhét trong đó) và hàm băm của mặt nạ phẫu thuật màu đen.",
  "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "Chỉnh sửa các ô trang phục đã lưu {1} của {0}: quần áo, tên và cờ.",
  "Wear an edited outfit by choosing it at a wardrobe in the game.": "Mặc một bộ trang phục đã được chỉnh sửa bằng cách chọn nó trong tủ quần áo trong trò chơi.",

@@ -2603,6 +2603,7 @@
 "Equip item by hash": "按雜湊裝備物品",
 "Outfit editor": "服裝編輯器",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "這份服裝資料透過對其列出的遊戲模型檔名計算雜湊來確定衣物名稱，並將每件衣物與其模型關聯。",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "「最近的存檔」記錄（保存在本電腦上的每個存檔的帶日期檢查點）就是從它移植過來的。",
 "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "「服裝編輯器」、「按雜湊裝備物品」和衣物說明、七個 StateName 詞（包括扎進褲子的 T 恤）以及黑色醫用口罩的雜湊。",
 "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "編輯 {0} 的 {1} 個服裝槽位：衣物、名稱和標誌。",
 "Wear an edited outfit by choosing it at a wardrobe in the game.": "要穿上編輯過的服裝，請在遊戲中的衣櫃裡選擇它。",

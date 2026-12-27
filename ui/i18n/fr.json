@@ -2603,6 +2603,7 @@
 "Equip item by hash": "Équiper un objet par hash",
 "Outfit editor": "Éditeur de tenues",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "Les données de vêtements nomment les vêtements en hachant les noms de fichiers de modèles du jeu qu’elles listent, et relient chaque vêtement à son modèle.",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "L'historique des sauvegardes récentes, un point de contrôle daté de chaque sauvegarde conservée sur cet ordinateur, en est porté.",
 "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "l’Éditeur de tenues, « Équiper un objet par hash » et les notes sur les vêtements, sept mots StateName (dont les T-shirts rentrés) et le hash du masque chirurgical noir.",
 "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "Modifie les {1} emplacements de tenues enregistrées de {0} : vêtements, nom et indicateur.",
 "Wear an edited outfit by choosing it at a wardrobe in the game.": "Pour porter une tenue modifiée, choisis-la dans une garde-robe du jeu.",

@@ -32897,6 +32897,8 @@
       'Save Garage reads and writes the game’s save container with code ported from it, for saves from an Xbox, VIctory and Whiplash.', 'MIT'],
     ['gta6-hash-database', 'https://github.com/NotHGM/gta6-hash-database', 'NotHGM',
       'The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.', 'MIT'],
+    ['Vice-Custom', 'https://github.com/NexusRisen/Vice-Custom', 'NexusRisen',
+      'The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.', 'GNU GPL v3'],
     ['GTAVIMap', 'https://jeanropke.github.io/GTAVIMap/', 'jeanropke',
       'Map data: the places on the Teleport map, with their categories, names and notes, come from its data, which its author lets anyone reuse.', 'GTAVIMap terms'],
     // expcodes' fork: the one place in the app that names it and links to it (owner, 11 Dec 2026)

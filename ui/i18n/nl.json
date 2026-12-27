@@ -2603,6 +2603,7 @@
 "Equip item by hash": "Item via hash aantrekken",
 "Outfit editor": "Outfit-editor",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "De kledinggegevens geven kledingstukken een naam door de modelbestandsnamen van de game die ze bevatten te hashen, en koppelen elk kledingstuk aan zijn model.",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "De geschiedenis van Recente saves, een gedateerd controlepunt van elke save die op deze computer wordt bewaard, is daaruit overgenomen.",
 "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "de Outfit-editor, “Item via hash aantrekken” en de notities bij kledingstukken, zeven StateName-woorden (waaronder de ingestopte T-shirts) en de hash van het zwarte chirurgische mondkapje.",
 "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "Bewerk de {1} plekken voor opgeslagen outfits van {0}: kledingstukken, naam en vlag.",
 "Wear an edited outfit by choosing it at a wardrobe in the game.": "Een bewerkte outfit trek je aan door hem in de game bij een kledingkast te kiezen.",

@@ -2603,6 +2603,7 @@
 "Equip item by hash": "تجهيز عنصر بقيمة التجزئة",
 "Outfit editor": "محرر الأزياء",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "تسمّي بيانات الملابس هذه قطعَ الملابس بحساب قيم التجزئة لأسماء ملفات نماذج اللعبة التي تسردها، وتربط كل قطعة بنموذجها.",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "سجل «الحفظات الأخيرة»، وهو نقطة تفتيش مؤرخة لكل حفظ يُحتفظ به على هذا الحاسوب، منقول منه.",
 "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "«محرر الأزياء» و«تجهيز عنصر بقيمة التجزئة» وملاحظات الملابس، وسبع كلمات StateName (منها القمصان المدسوسة داخل البنطال)، وقيمة تجزئة الكمامة الجراحية السوداء.",
 "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "عدّل خانات الأزياء المحفوظة لدى {0} وعددها {1}: الملابس والاسم والعلامة.",
 "Wear an edited outfit by choosing it at a wardrobe in the game.": "لارتداء زي معدّل، اختره من خزانة ملابس داخل اللعبة.",

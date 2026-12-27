@@ -2603,6 +2603,7 @@
 "Equip item by hash": "Надеть предмет по хешу",
 "Outfit editor": "Редактор нарядов",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "Данные об одежде дают вещам названия по хешам имён файлов моделей игры из списка этого проекта и связывают каждую вещь с её моделью.",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "История «Недавние сохранения», датированная контрольная точка каждого сохранения, хранящегося на этом компьютере, перенесена из него.",
 "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "«Редактор нарядов», «Надеть предмет по хешу» и заметки об одежде, семь слов StateName (среди них заправленные футболки) и хеш чёрной медицинской маски.",
 "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "Измени слоты сохранённых нарядов {0} ({1}): вещи, название и флаг.",
 "Wear an edited outfit by choosing it at a wardrobe in the game.": "Чтобы надеть изменённый наряд, выбери его у гардероба в игре.",

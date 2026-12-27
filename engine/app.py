@@ -12,6 +12,7 @@ import textcodecs  # noqa: F401  (first: Python's text codecs, before any thread
 import money, garlic, garlicstats, savedit, updater, slotreuse, savetimes, gtatitles, drafts, myoutfits, slotnotes
 import garlicbackups
 import removedsaves
+import recentsaves
 import poolrouting
 import velocity
 import winpath
@@ -142,7 +143,8 @@ WEBEDIT = os.environ.get('SAVEGARAGE_WEBEDIT') == '1'
 # even if the allowlist is later widened by mistake. Static (non-/api) UI assets are always served. Default (unset) off.
 WEBEDIT_BLOCK = ('/api/pair', '/api/download', '/api/upload', '/api/send-prep', '/api/retry-decrypt', '/api/decrypt-slot',
                  '/api/cloud-fix', '/api/signin', '/api/network', '/api/recover-slot', '/api/open-history', '/api/quit',
-                 '/api/xbox-cloud/', '/api/xbox/', '/api/platform/', '/api/vodka/', '/api/local-enc/', '/api/mymods/hq')
+                 '/api/xbox-cloud/', '/api/xbox/', '/api/platform/', '/api/vodka/', '/api/local-enc/', '/api/mymods/hq',
+                 '/api/recent-saves')
 # The only /api paths web-edit mode allows: the upload (local-open), ending the session (local-close), the edited bytes
 # (local-file, webedit/download), the edit and preview writes, and the save-data reads each editor tab needs. Exact
 # matches, plus a few safe families by prefix. Anything not here is refused. local-open is EXACT so local-open-folder,
@@ -6794,6 +6796,7 @@ def patch_prepare(slot_file, edits):
             slot.update(modified=True, applied=edits, changes=summarize(plog))
             enc_refresh()                       # an encrypted export made before this is out of date now
         stage('local_saved')
+        _record_recent_save(data, slot, summarize(plog), platform='local', session_key=str(sess))
         return None
     mod = sess / 'mod' / Path(slot['dir']).name
 
@@ -6810,7 +6813,7 @@ def patch_prepare(slot_file, edits):
     if slot['file'] == savedit.AUTOSAVE_FILE:            # 1.52.0: the one edit players lost; the page says it too
         log('This is the Autosave: start the game with Continue and load nothing else first, or the game autosaves over '
             'these edits. A manual save keeps them for sure.')
-    return {'slot': slot, 'mod': mod, 'edits': edits, 'plog': plog, 'dated': dated}
+    return {'slot': slot, 'mod': mod, 'edits': edits, 'plog': plog, 'dated': dated, 'data': data}
 
 
 def date_edited(mod, name):
@@ -6901,6 +6904,21 @@ def mark_encrypt(sess, slot):
     write_whole(path, '1')
 
 
+def _record_recent_save(data, slot, changes, *, platform, session_key):
+    """A Save-in-editor work-in-progress checkpoint for recentsaves.py's Recent saves history (data/recent-saves):
+    best-effort and side-effect only (1.70.0) - never raises, never touches the real save, and never blocks the
+    page. Repeated saves of the same open session and slot replace the earlier checkpoint (recentsaves.record), so
+    Recent saves stays one entry per open save, not one per click. changes: the summarize() list the caller already
+    built for the page's own Save edits card, reused as-is rather than summarized a second time. Only this Save path
+    is wired up so far (not a send-back to PS5/Xbox, nor Download Copy); see engine/recentsaves.py."""
+    try:
+        recentsaves.record(DATA, data, slot['inner'], action='saved_edit', platform=platform,
+                            slot_file=slot.get('file', ''), mission=str(slot.get('subtitle') or ''),
+                            changes=changes, session_key=session_key)
+    except Exception as e:                      # a full or unwritable drive here must never cost the player's real save
+        log('Recent saves: could not keep a checkpoint of %s this time (%s).' % (slot.get('inner', '?'), type(e).__name__))
+
+
 def patch_finish(ready):
     """Keep an edited save's edits and mark the save saved, its folder waiting to be encrypted when it is sent back
     (1.56.0: encrypt once, at send time; until then every Save edits encrypted the save there and then, a GarlicSaves job
@@ -6917,6 +6935,8 @@ def patch_finish(ready):
         slot['editedAt'] = edited_at
         slot['cloudRisk'] = False               # known once it is encrypted, at the send-back
         STATE['readyToUpload'] = True
+    _record_recent_save(ready['data'], slot, changes,
+                        platform=str((STATE.get('platform') or {}).get('source') or 'ps5').lower(), session_key=str(sess))
 
 
 LOCAL_PREVIOUS = {}
@@ -11047,6 +11067,19 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, public_state())
             if method == 'POST' and path == '/api/vodka/write':          # a save into a VODKA slot, as a new version
                 return self._send(200, vodka_write(self._json_body(n)))
+            if method == 'GET' and path == '/api/recent-saves':          # 1.70.0: the Recent saves history (recentsaves.py)
+                return self._send(200, {'entries': recentsaves.list_entries(DATA)})
+            if method == 'GET' and path == '/api/recent-saves/download':
+                meta, fp = recentsaves.get_entry(DATA, (q.get('id') or [''])[0])
+                if not meta:
+                    raise Fail('bad_slot')
+                return self._send(200, raw=fp.read_bytes(), ctype='application/octet-stream',
+                                  headers={'Content-Disposition': content_disposition(meta['innerName'])})
+            if method == 'POST' and path == '/api/recent-saves/delete':
+                body = self._json_body(n)
+                if not isinstance(body, dict) or not recentsaves.delete_entry(DATA, body.get('id')):
+                    raise Fail('bad_slot')
+                return self._send(200, {'entries': recentsaves.list_entries(DATA)})
             if method == 'POST' and path == '/api/xbox/keys':
                 if self.headers.get_content_type() == 'application/octet-stream':
                     if n > xboxsave.MAX_KEY_FILE:         # far bigger than the key file: say it's the wrong file, not "too big"
@@ -11254,7 +11287,7 @@ class H(BaseHTTPRequestHandler):
                               headers={'Content-Disposition': content_disposition(slot['inner']), 'X-Content-Type-Options': 'nosniff'})
         if WEBEDIT and webedit_refused(path):               # webedit-168b: allowlist (deny-first) of the edit and read endpoints
             return self._send(403, {'error': 'web_edit_disabled'})
-        if path.startswith(('/api/xbox/', '/api/platform/', '/api/vodka/')):
+        if path.startswith(('/api/xbox/', '/api/platform/', '/api/vodka/', '/api/recent-saves')):
             return self._xbox('GET', url)
         if path == '/api/local-garlic-backups':
             if not G.key or DEV_KEY or not G.install_id:
@@ -11767,7 +11800,7 @@ class H(BaseHTTPRequestHandler):
                 if not re.fullmatch(r'[a-z]{2,12}', action):
                     raise Fail('bad_request')
                 return self._send(200, xbox_cloud().dispatch(action, self._json_body(n)))
-            if urlsplit(self.path).path.startswith(('/api/xbox/', '/api/platform/', '/api/vodka/')):
+            if urlsplit(self.path).path.startswith(('/api/xbox/', '/api/platform/', '/api/vodka/', '/api/recent-saves')):
                 return self._xbox('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path.startswith('/api/local-enc/'):
                 return self._enc('POST', urlsplit(self.path), n)

@@ -3085,6 +3085,35 @@ older layout: start VODKA once), `vodka_backup_failed`, `vodka_too_big`, `platfo
 `platform_bad_manifest`, `xbox_keys_missing`, `xbox_verify_failed`, `selection_changed`, `no_slot`, `busy`, and the
 1.62.0 codes above (`vodka_write_*`, `vodka_disk_full`, `vodka_not_removed`, `vodka_unreadable`).
 
+## Recent saves (1.70.0, ported from Vice-Custom's engine/recentsaves.py)
+
+A dated history of edited saves, kept on this computer (`<data>/recent-saves`), so an earlier version of a save
+already edited can still be found and downloaded even after the player keeps editing. engine/recentsaves.py holds the
+archive, prune and format logic; engine/app.py's `_record_recent_save` hooks it into Save edits, never raises, and
+never touches the real save (a full drive or an unwritable folder is logged and otherwise ignored).
+
+Every time the player saves edits in the editor (local-file editing, or a PS5 download's `patch_prepare` /
+`patch_finish`), the current bytes are archived as a work-in-progress checkpoint for that open save, tagged with the
+same "Save edits" list the page already shows (`summarize(plog)`), the platform (`PC`, `PS5`, `Xbox`), the slot's
+file and inner names, and its mission/story title when the save has one. A second Save of the same open save and slot
+replaces the earlier checkpoint rather than adding another one, so Recent saves stays one card per open save, not one
+per click. Only this Save path is wired up so far: sending an edited save back to a PS5 or Xbox, and Download Copy,
+are not recorded here yet (those are real network/console transfers this computer can't be tested against), so a
+permanent, no-auto-replace entry for those is left for later.
+
+`GET /api/recent-saves`: `{"entries": [{"id", "createdAt", "action": "saved_edit" | "saved_copy" | "sent_ps5" |
+"sent_xbox", "platform", "platformLabel", "innerName", "slotFile", "mission", "changes": [<short readable lines>],
+"size", "digest"}], newest first}`. This computer only (loopback clients), like `/api/vodka/` and `/api/xbox/`, and
+refused the same way in hosted "web edit" mode (`WEBEDIT_BLOCK`): the save history of the computer that runs Save
+Garage must never be exposed there.
+
+`GET /api/recent-saves/download?id=<id>`: the archived save's bytes, as `application/octet-stream` with a
+`Content-Disposition: attachment` header naming the save's inner file (`SARC0001`, `memory.dat`, ...). 409
+`bad_slot` when `id` isn't one of the list's own entries.
+
+`POST /api/recent-saves/delete` `{"id"}`: removes that entry and answers with the refreshed list. 409 `bad_slot` for
+an `id` that isn't there.
+
 ## Encrypted PS5 saves (experimental: jailbroken PS5, or no Data Transfer)
 
 For a PS5 that can't pair or use Data Transfer (a jailbroken console above all). The player copies a GTA VI save off

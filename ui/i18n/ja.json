@@ -2603,6 +2603,7 @@
 "Equip item by hash": "ハッシュでアイテムを装備",
 "Outfit editor": "衣装エディター",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "この衣服データは、収録しているゲームのモデルファイル名からハッシュを計算して服の名前を割り出し、各服をそのモデルに結び付けています。",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "最近のセーブ履歴(このコンピューターに保存された各セーブの日付付きチェックポイント)は、そこから移植されています。",
 "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "「衣装エディター」、「ハッシュでアイテムを装備」、服の注記、StateNameの単語7つ（タックインしたTシャツなど）、黒いサージカルマスクのハッシュ。",
 "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "{0}の衣装スロット{1}個の服、名前、フラグを編集します。",
 "Wear an edited outfit by choosing it at a wardrobe in the game.": "編集した衣装を着るには、ゲーム内のワードローブで選んでください。",

@@ -2603,6 +2603,7 @@
 "Equip item by hash": "Eşyayı hash ile kuşan",
 "Outfit editor": "Kıyafet düzenleyici",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "Giysi verisi, giysileri oyunun listelediği model dosya adları üzerinden hash’leyerek adlandırır ve her giysiyi modeline bağlar.",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "Son kayıtlar geçmişi, bu bilgisayarda tutulan her kayıt için tarihli bir kontrol noktası, ondan taşındı.",
 "the Outfit editor, Equip item by hash and the garment notes, seven StateName words (the tucked T-shirts among them) and the black surgical mask’s hash.": "Kıyafet düzenleyici, Eşyayı hash ile kuşan ve giysi notları, yedi StateName sözcüğü (içine sokulmuş tişörtler dahil) ve siyah cerrahi maskenin hash’i.",
 "Edit {0}’s {1} saved-outfit slots: garments, name and flag.": "{0} karakterinin {1} kayıtlı kıyafet yuvasını düzenleyin: giysiler, ad ve bayrak.",
 "Wear an edited outfit by choosing it at a wardrobe in the game.": "Düzenlenmiş bir kıyafeti, oyunda bir gardıroptan seçerek giyin.",
