@@ -10181,6 +10181,7 @@
 "Paste the path of VODKA’s data folder, the one that holds 7952987A.": "VODKA の data フォルダー（7952987A が入っているフォルダー）のパスを貼り付けてください。",
 "Use this folder": "このフォルダーを使う",
 "VODKA keeps its saves here unless you moved them:": "移動していなければ、VODKA はセーブをここに置いています:",
+"Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.": "SixM（6M）経由でプレイしていますか？SixMは独自に用意したゲームのコピーからVODKA/LARPを起動するので、上にある通常の場所ではなく、そのコピー内のLarp\\bin\\larp.exeの隣にあるdataフォルダを探してください。",
 "Forget the folder I chose": "選んだフォルダーを忘れる",
 "Open a save below. Edit it, then save your edits.": "下のセーブを開いて編集し、編集を保存してください。",
 "Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.": "VODKA を閉じます。次に「遊ぶ場所」で VODKA を選び、「VODKA のセーブに入れる」をクリックします。",

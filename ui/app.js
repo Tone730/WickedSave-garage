@@ -4219,6 +4219,7 @@
           <div class="row"><input id="vodka-path" type="text" spellcheck="false" autocomplete="off" data-no-i18n value="${esc(vodkaTyped)}" placeholder="${esc(where)}" ${off}>
             <button class="btn small" type="submit" ${off}>${ic('folder')}Use this folder</button></div></form>
         ${where ? `<p class="note"><span>VODKA keeps its saves here unless you moved them:</span> <span class="fn" data-no-i18n>${esc(where)}</span></p>` : ''}
+        <p class="note">${esc('Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.')}</p>
         ${vodka.chosen ? '<button class="link" type="button" data-act="vodka-forget">Forget the folder I chose</button>' : ''}</details>`;
     return `${run}<ol class="how plat-steps"><li><strong>Open a save below. Edit it, then save your edits.</strong></li>
         <li><strong>Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.</strong></li>

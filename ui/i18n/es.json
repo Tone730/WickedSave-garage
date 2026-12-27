@@ -10181,6 +10181,7 @@
 "Paste the path of VODKA’s data folder, the one that holds 7952987A.": "Pega la ruta de la carpeta data de VODKA, la que contiene 7952987A.",
 "Use this folder": "Usar esta carpeta",
 "VODKA keeps its saves here unless you moved them:": "VODKA guarda aquí sus partidas si no las has movido:",
+"Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.": "¿Juegas a través de SixM (6M)? Ejecuta VODKA/LARP desde su propia copia preparada del juego, así que busca la carpeta data junto a Larp\\bin\\larp.exe en esa copia, no en el lugar habitual de arriba.",
 "Forget the folder I chose": "Olvidar la carpeta que elegí",
 "Open a save below. Edit it, then save your edits.": "Abre una partida de abajo. Edítala y guarda tus cambios.",
 "Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.": "Cierra VODKA. Luego, en Dónde vas a jugar, elige VODKA y haz clic en Ponerla en las partidas de VODKA.",

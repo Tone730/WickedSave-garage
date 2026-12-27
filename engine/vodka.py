@@ -26,6 +26,12 @@ removes it itself at its next start, once the new one reads. Nothing of the play
 place, and a copy of the version replaced goes into Save Garage's data folder first. A save is written only while
 VODKA's game (vodka.exe) is closed: its save worker could pick the same version number at the same moment.
 
+SixM (6M, PlaySixM/launcher, a shared-freeroam multiplayer launcher) runs this same VODKA/LARP runtime from its own
+"prepared host" copy (install-N/Larp/bin/{larp,vodka}.exe, confirmed from its installer's own source; the game-profile
+and save-copying logic itself is closed-source, so no path of its own is guessed here). That data folder isn't found
+automatically (it isn't one of candidates()'s paths), but reads and writes the same way once the player points Save
+Garage at it, since it's the same 7952987A/saves layout.
+
 A write that this computer refuses (vodkawrite-162, sentinel_lyons, Windows: the save "didn't apply" and only running
 Save Garage as administrator wrote it) ends as a VodkaError that says why, with the folder: vodka_write_denied (Windows
 refused it: a folder only an administrator may write, such as one under Program Files, or Controlled Folder Access),

@@ -10184,6 +10184,7 @@
 "Paste the path of VODKA’s data folder, the one that holds 7952987A.": "粘贴 VODKA 的 data 文件夹（包含 7952987A 的那个文件夹）的路径。",
 "Use this folder": "使用这个文件夹",
 "VODKA keeps its saves here unless you moved them:": "如果你没有移动过，VODKA 的存档在这里：",
+"Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.": "通过 SixM（6M）游玩？它会从自己准备好的游戏副本运行 VODKA/LARP，所以请在那个副本里 Larp\\bin\\larp.exe 旁边找 data 文件夹，而不是上面提到的常规位置。",
 "Forget the folder I chose": "忘记我选择的文件夹",
 "Open a save below. Edit it, then save your edits.": "打开下面的一个存档。编辑它，然后保存修改。",
 "Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.": "关闭 VODKA。然后在“要在哪里玩”中选择 VODKA，并点击“放进 VODKA 的存档”。",

@@ -10181,6 +10181,7 @@
 "Paste the path of VODKA’s data folder, the one that holds 7952987A.": "الصق مسار مجلد data الخاص بـ VODKA، أي المجلد الذي يحتوي على 7952987A.",
 "Use this folder": "استخدم هذا المجلد",
 "VODKA keeps its saves here unless you moved them:": "يحفظ VODKA ملفاته هنا ما لم تنقلها:",
+"Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.": "هل تلعب عبر SixM (6M)؟ يشغّل VODKA/LARP من نسخة خاصة معدّة من اللعبة، لذا ابحث عن مجلد data بجانب Larp\\bin\\larp.exe في تلك النسخة، وليس في المكان المعتاد أعلاه.",
 "Forget the folder I chose": "انسَ المجلد الذي اخترته",
 "Open a save below. Edit it, then save your edits.": "افتح ملف حفظ أدناه. عدّله، ثم احفظ تعديلاتك.",
 "Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.": "أغلق VODKA. ثم من أين ستلعب اختر VODKA وانقر ضعه في ملفات حفظ VODKA.",

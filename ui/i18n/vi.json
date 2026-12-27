@@ -10201,6 +10201,7 @@
  "Paste the path of VODKA’s data folder, the one that holds 7952987A.": "Dán đường dẫn của thư mục dữ liệu của VODKA, thư mục chứa 7952987A.",
  "Use this folder": "Sử dụng thư mục này",
  "VODKA keeps its saves here unless you moved them:": "VODKA giữ các bản lưu ở đây trừ khi bạn di chuyển chúng:",
+ "Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.": "Đang chơi qua SixM (6M)? SixM chạy VODKA/LARP từ bản sao được chuẩn bị riêng của trò chơi, vậy hãy tìm thư mục data bên cạnh Larp\\bin\\larp.exe trong bản sao đó, không phải ở vị trí thường thấy ở trên.",
  "Forget the folder I chose": "Quên thư mục tôi đã chọn",
  "Open a save below. Edit it, then save your edits.": "Mở một tệp lưu dưới đây. Chỉnh sửa nó, sau đó lưu các chỉnh sửa của bạn.",
  "Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.": "Đóng VODKA. Sau đó, trong phần Nơi bạn sẽ chơi, chọn VODKA và nhấp vào Đặt nó vào bản lưu của VODKA.",

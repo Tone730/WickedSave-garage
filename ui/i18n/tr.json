@@ -10181,6 +10181,7 @@
 "Paste the path of VODKA’s data folder, the one that holds 7952987A.": "VODKA’nın data klasörünün, yani 7952987A’yı içeren klasörün yolunu yapıştırın.",
 "Use this folder": "Bu klasörü kullan",
 "VODKA keeps its saves here unless you moved them:": "Taşımadıysanız VODKA kayıtlarını burada tutar:",
+"Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.": "SixM (6M) üzerinden mi oynuyorsun? SixM, VODKA/LARP'ı oyunun kendi hazırladığı kopyasından çalıştırır, bu yüzden data klasörünü yukarıdaki olağan yerde değil, o kopyadaki Larp\\bin\\larp.exe'nin yanında ara.",
 "Forget the folder I chose": "Seçtiğim klasörü unut",
 "Open a save below. Edit it, then save your edits.": "Aşağıdan bir kayıt açın. Düzenleyin, sonra düzenlemelerinizi kaydedin.",
 "Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.": "VODKA’yı kapatın. Sonra Nerede oynayacaksınız altında VODKA’yı seçip VODKA kayıtlarına koy düğmesine tıklayın.",

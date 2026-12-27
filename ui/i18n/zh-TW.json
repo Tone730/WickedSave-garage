@@ -10181,6 +10181,7 @@
 "Paste the path of VODKA’s data folder, the one that holds 7952987A.": "貼上 VODKA 的 data 資料夾（包含 7952987A 的那個資料夾）的路徑。",
 "Use this folder": "使用這個資料夾",
 "VODKA keeps its saves here unless you moved them:": "如果你沒有移動過，VODKA 的存檔在這裡：",
+"Playing through SixM (6M)? It runs VODKA/LARP from its own prepared copy of the game, so look for the data folder next to Larp\\bin\\larp.exe in that copy, not in the usual place above.": "透過 SixM（6M）遊玩？它會從自己準備好的遊戲副本執行 VODKA/LARP，所以請在那個副本裡 Larp\\bin\\larp.exe 旁邊找 data 資料夾，而不是上面提到的常規位置。",
 "Forget the folder I chose": "忘記我選擇的資料夾",
 "Open a save below. Edit it, then save your edits.": "開啟下面的一個存檔。編輯它，然後儲存修改。",
 "Close VODKA. Then, under Where you’ll play it, choose VODKA and click Put it in VODKA’s saves.": "關閉 VODKA。然後在「要在哪裡玩」中選擇 VODKA，並點選「放進 VODKA 的存檔」。",

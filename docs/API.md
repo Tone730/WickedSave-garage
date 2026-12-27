@@ -3016,6 +3016,13 @@ u32-length-prefixed container name, display name and blob names. A version reads
 (if there) matches, the folder is the one its name hashes to and every blob is there; the container is the highest
 version that reads.
 
+SixM (6M, PlaySixM/launcher), a shared-freeroam multiplayer launcher, runs the same VODKA/LARP game runtime
+(`Larp\bin\larp.exe` or `vodka.exe`) from its own "prepared host" copy rather than the player's regular installation, so
+its data folder isn't one of the paths above and isn't found automatically; nothing in engine/vodka.py or this doc
+guesses at SixM's own install layout, which is closed-source. The player points Save Garage at the `data` folder next
+to that `Larp\bin\larp.exe` (or `vodka.exe`) the same way as for a portable VODKA: `POST /api/vodka/folder`, same as
+any other folder holding `7952987A/saves`.
+
 `GET /api/vodka/status`: `{"supported", "system": "windows" | "linux" | "other", "experimental": true, "tested": false,
 "keys", "running": true | false | null, "chosen": <the folder the player chose, or null>, "folders": [{"path", "how":
 "chosen" | "env" | "launcher" | "runtime" | "linux", "saves": [{"slot", "provider": "<user>/<config>", "folder",
