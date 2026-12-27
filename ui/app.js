@@ -29600,7 +29600,8 @@
   // true}, and change no 100% line. The switch is only shown when the engine reads the save as stuck ('canFix').
   const SF_HELP = {raulCall: 'Chapter 4, Raul’s Plan: after Heavy Lifting or Photo/Shoot the story list says “Raul will call Lucia”, and the call never comes. Calling Raul goes to voicemail and the Meet Raul marker for Making Gainz never appears.',
                    mosesList: 'Moses asks for seven cars. If one of them is lost for good, for example seized and then destroyed, his list can stay open after the other six, with a marker for a car that isn’t there.',
-                   wymanCars: 'The five cars Wyman builds stay in his scrapyard until you sell or register them. This brings the ones you sold or registered back there, so you can take them out again (issue #709).'};
+                   wymanCars: 'The five cars Wyman builds stay in his scrapyard until you sell or register them. This brings the ones you sold or registered back there, so you can take them out again (issue #709).',
+                   nextMission: 'Chapter 5, after Protective Custody: on one traced save the story never moved on to The End of the Road. This is one specific, traced shape of that hand-off, not every way it can happen.'};
   const SF_STATE = {stuck: 'This save is stuck here: the story step that makes Raul call is marked finished, but Making Gainz hasn’t started.',
                     armed: 'Not stuck: the story step that makes Raul call is waiting to fire. Play as Lucia for a few minutes.',
                     done: 'Not stuck: Raul has already called in this save.',
@@ -29617,16 +29618,20 @@
                    done: 'Not stuck: Moses’ list is closed in this save.'};
   const SF_WYMAN = {done: 'Every car Wyman has finished in this save is still in his yard.',                                  // wymancars.py
                     not_reached: 'Wyman hasn’t finished a car in this save yet.'};
+  const SF_NEXTMISSION = {stuck: 'This save matches the one traced shape of the hand-off between these two missions.'};    // nextmission.py
   const SF_WHAT = {raulCall: 'What it changes: one story-flow step (0x377F9929) moves from the finished list back to the active list, with an activation count of 1 and no results triggered. Nothing else in the save changes: no mission, money, fee, contact or timer.',
                    mosesList: 'What it changes: Moses’ list (objective 1ED7DE6F) is marked closed and leaves the list of open jobs, the way it looks in finished saves. A failed job stays failed. No car, sale, money or mission changes.',
-                   wymanCars: 'What it changes: each car’s job at the scrapyard goes from finished back to open, as it is while the car stands there. Your registered cars, money, sales and stats stay as they are.'};
+                   wymanCars: 'What it changes: each car’s job at the scrapyard goes from finished back to open, as it is while the car stands there. Your registered cars, money, sales and stats stay as they are.',
+                   nextMission: 'What it changes: Protective Custody is recorded as finished, The End of the Road’s own starting story-flow steps are added, a social-feed tag and a Discovery entry for it are added, and the two story-progress stats move the way the game’s own completion write would. Money, inventory, guns and every other section stay as they were.'};
   const SF_AFTER = {raulCall: 'After loading the save: switch to Lucia and walk around for 2 to 3 minutes. Raul should call, then Lucia calls Jason and the Meet Raul marker appears. Keep a copy of the stuck save.',
                     mosesList: 'After loading the save: check whether the marker is gone from the map. We don’t know yet whether the game does anything else when Moses’ list ends, so keep the save from before.',
-                    wymanCars: 'After loading the save: drive to Wyman’s scrapyard. A car you still have registered doesn’t show there: sell it, save, and load the save again.'};
+                    wymanCars: 'After loading the save: drive to Wyman’s scrapyard. A car you still have registered doesn’t show there: sell it, save, and load the save again.',
+                    nextMission: 'After loading the save: check whether The End of the Road is now up next on the Missions tab. Keep a copy of the save from before, in case this traced shape doesn’t match how your save’s story actually continues.'};
   const SF_CREDIT = {raulCall: 'Experimental: reported working on a PS5 by players, not tested on our own PS5 yet. The fix was shared on r/RockstarSupport.',
                      mosesList: 'Experimental: not tested on a console yet. raphal1998 and StackTheFennec worked it out on GitHub.',
-                     wymanCars: 'Experimental: found by Eryskio. VvVitekVvV has all five cars back in the yard on a PS5.'};
-  const SF_EXP = ['mosesList', 'wymanCars'];     // only with the tab’s Experimental switch on
+                     wymanCars: 'Experimental: found by Eryskio. VvVitekVvV has all five cars back in the yard on a PS5.',
+                     nextMission: 'Experimental: traced on one PC save only, from a Save Garage pull request (#837) ported by Vice-Custom. Not tested on a PS5 or Xbox, and only this one path is known.'};
+  const SF_EXP = ['mosesList', 'wymanCars', 'nextMission'];     // only with the tab’s Experimental switch on
   SF_HELP.mosesLostCar = 'One of the vehicles Moses asked for was lost, for example seized and then destroyed. The job is marked failed, the car never comes back and his list stays open.';
   SF_WHAT.mosesLostCar = 'What it changes: the lost job is open again: back on the list of active jobs and discovered places, and its completion record is removed. No car, money or other mission changes.';
   SF_AFTER.mosesLostCar = 'After loading the save: go back to where the vehicle first stood (Bastion Street for the Yosemite 1500) and take it to Moses. An old marker may show until the job is done. Keep the save from before.';
@@ -29693,7 +29698,7 @@
       const picked = !!d[f.key], can = !!f.canFix, wyman = f.key === 'wymanCars';
       const cars = (l, names) => names?.length ? `<span class="note"><span>${l}</span> <span>${esc(names.join(', '))}</span></span>` : '';
       let body = wyman && can ? cars('Sold or registered:', f.gone) + cars('Still in the yard:', f.inYard) : f.key === 'wymanMissing' && can ? `<span class="note">${esc(SF_WYMAN_MISSING.stuck)}</span>` + cars('Missing:', f.missing) : f.key === 'wymanPay' && can ? `<span class="note">${esc(SF_WYMAN_PAY.stuck)}</span>` + cars('Not paid:', f.missing) : f.state === 'no_sign' && !can ? cp3Problem(esc('This save doesn’t show the known sign of this bug, so the fix isn’t offered.'), esc('The call may still come: play as Lucia for a few minutes.'))
-        : `<span class="${can ? 'note' : 'why'}">${esc(({mosesList: SF_MOSES, mosesLostCar: SF_LOST, wymanCars: SF_WYMAN, wymanMissing: SF_WYMAN_MISSING, wymanPay: SF_WYMAN_PAY, heistRestart: SF_HEIST, kirkSkunk: SF_KIRK, kyleBuddy: SF_KYLE, cellericaFee: SF_CELLERICA}[f.key] || {})[f.state] || SF_STATE[f.state] || SF_STATE.unknown)}</span>`;
+        : `<span class="${can ? 'note' : 'why'}">${esc(({mosesList: SF_MOSES, mosesLostCar: SF_LOST, wymanCars: SF_WYMAN, wymanMissing: SF_WYMAN_MISSING, wymanPay: SF_WYMAN_PAY, heistRestart: SF_HEIST, kirkSkunk: SF_KIRK, kyleBuddy: SF_KYLE, cellericaFee: SF_CELLERICA, nextMission: SF_NEXTMISSION}[f.key] || {})[f.state] || SF_STATE[f.state] || SF_STATE.unknown)}</span>`;
       if (can && SF_EXP.includes(f.key) && !compExpOn(s.file) && !picked) body += cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.')) + compExpBtn();
       else if (can) body += (f.photoShoot === false ? `<span class="note">Photo/Shoot isn’t done in this save yet. Guides say Raul calls after it and after Abe’s fee is paid, so finish those first if you can.</span>` : '')
         + `<label class="toggle"><input type="checkbox" role="switch" data-act="sf-pick" data-fix="${esc(f.key)}" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${wyman ? 'Put them back' : 'Fix this'}</label>`

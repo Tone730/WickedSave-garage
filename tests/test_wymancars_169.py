@@ -109,7 +109,7 @@ class Page(unittest.TestCase):
     def test_it_is_not_announced_as_a_bug_in_the_save(self):
         js = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text(encoding='utf-8')
         self.assertIn("f.canFix && f.key !== 'wymanCars'", js)
-        self.assertIn("SF_EXP = ['mosesList', 'wymanCars']", js)
+        self.assertIn("SF_EXP = ['mosesList', 'wymanCars', 'nextMission']", js)
 
 
 if __name__ == '__main__':

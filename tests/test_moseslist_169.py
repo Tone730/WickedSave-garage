@@ -113,7 +113,7 @@ class Page(unittest.TestCase):
     def test_the_switch_waits_for_experimental(self):
         js = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text(encoding='utf-8')
         self.assertIn("SF_EXP.includes(f.key) && !compExpOn(s.file) && !picked", js)
-        self.assertIn("SF_EXP = ['mosesList', 'wymanCars']", js)
+        self.assertIn("SF_EXP = ['mosesList', 'wymanCars', 'nextMission']", js)
         self.assertIn('SF_EXP.forEach(k => delete sfx[k])', js)                              # and goes when Experimental is turned off
 
 

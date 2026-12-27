@@ -2038,11 +2038,26 @@ true (`fix_not_applicable` otherwise, with the state as `detail`).
 "completion": {"storyFixes": {"raulCall": true}}             // Raul won't call Lucia (Chapter 4)
 "completion": {"storyFixes": {"mosesList": true}}            // Moses' car list won't close (1.69.0, issue #699)
 "completion": {"storyFixes": {"wymanCars": true}}            // Wyman's cars back in the scrapyard (1.69.0, issue #709)
+"completion": {"storyFixes": {"nextMission": true}}          // Protective Custody -> The End of the Road (experimental)
 ```
 
 `wymanCars` isn't a softlock: `gone` and `inYard` name the cars Wyman built that were sold or registered and those still
 in his yard, and the edit puts every one that is gone back (`engine/wymancars.py`). A car that is still registered only
 shows in the yard once it is sold and the save is loaded again. Tested by a player on a PS5 with two of the five cars.
+
+`nextMission` (`engine/nextmission.py`, ported from Vice-Custom, itself based on upstream pull request #837) carries
+the save on from Protective Custody (`bil_preci`) to The End of the Road (`bil_pent`) when the save matches one
+specific, traced hand-off (one PC save only): it moves the mission's own flow Id from finished to active, adds The
+End of the Road's starting flow commands, records Protective Custody as a finished completion record, adds its
+social-feed tag and Discovery entry, and raises the two story-progress stats the way the game's own completion write
+would. It `canFix` (shown as `state: "stuck"`) only when every section it reads matches that one traced shape byte
+for byte after a `json.dumps` round trip; any other shape — including a save already past this point, a different
+outcome of the mission, or a hand-off stopped partway through — simply isn't offered (no `state` entry at all), and
+`apply` re-checks the same shape before writing anything (`fix_not_applicable` if it no longer matches,
+`layout_changed` for an unexpected section, `verify_failed` if the read-back after writing finds anything but
+exactly the traced changes). Gated behind the Completion tab's Experimental switch, the same as `mosesList` and
+`wymanCars`. Not tested on a PS5 or Xbox, and only this one path is known.
+
 
 ### Race trials one at a time (Completion tab, experimental)
 
