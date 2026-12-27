@@ -3125,6 +3125,60 @@ Garage must never be exposed there.
 `POST /api/recent-saves/delete` `{"id"}`: removes that entry and answers with the refreshed list. 409 `bad_slot` for
 an `id` that isn't there.
 
+## Re-Region & Account Transfer (experimental, ported from Vice-Custom's engine/savetransfer.py)
+
+Drops a whole GTA VI save from another PSN account, region (`PPSA01547`, `PPSA38500`, `PPSA29660`) or platform onto
+a slot, replacing its inner JSAV wholesale while keeping that slot's own Account ID, Region Title ID and 96-byte
+Keystone exactly as they were: the source save is never asked for any of those at all, and nothing in the slot's own
+`sce_sys`/param.sfo is touched. The page offers it from a "Transfer / Re-Region" button on the Edit step's Save edits
+bar (`ui/app.js`, `trOpen`/`trRender`), as a source of either a Recent save or an uploaded file. The apply runs as
+this fork's own ordinary patch job (`job.kind` `"patch"`), so it shows in the same progress/done/error cards the
+pending bar already has for an edit, the slot's original stays backed up the same way, and Undo these edits still
+works afterward.
+
+`engine/savetransfer.py` holds the format-detection and validation logic (`extract_jsav`, `summarize_jsav`,
+`read_sfo_info`, `flip_account_id`); `engine/app.py`'s `transfer_prepare`/`job_transfer_apply` mirror its own
+`patch_prepare`/`patch_finish`/`job_patch`, writing the source's JSAV bytes in whole rather than running
+`savedit.apply`. `summarize(plog)` adds a `"transfer"` kind (`{"kind": "transfer", "label", "from", "to"}`) for the
+slot's own changes list once applied.
+
+A source save is read from any of:
+
+- a raw decrypted JSAV (a `SARCxxxx`/`memory.dat` file, or one found inside a zip);
+- an ASAV container, or a GarlicSaves `chives.dat` (SLAYER1-wrapped ASAV) from an Xbox/PC save, decoded with the
+  player's own Xbox/PC save keys (`xbox_keys()`; `xbox_keys_missing` when none are loaded yet — unlike Vice-Custom's
+  own code, this fork's `xboxsave.decode` always needs them, and a SLAYER1-wrapped save is unwrapped and decoded in
+  two separate steps, `_jsav_from_asav_family`);
+- an encrypted PS5 image (`sdimg_*`, detected by `encsave.is_image`) or a zip/folder of one — the apply's job decrypts
+  it itself (`stage('decrypting', ...)`), using the player's GarlicSaves sign-in or local worker the same way a
+  normal download does; inspecting it first (see below) never decrypts it, so there is no `W` (worker) requirement
+  just to preview a PS5 source.
+
+`POST /api/transfer/inspect` `{"recentId"}` or `{"name", "b64"}`: reads the source (a Recent saves entry, or an
+uploaded file's base64 bytes) and answers `{"name", "sourceFormat", "size", "needsDecrypt", "sections"}` —
+`sourceFormat` one of `"Decrypted JSAV"`, `"Xbox/PC save"`, `"Encrypted PS5 image"`, or a ZIP's own label (such as
+`"ZIP (Encrypted PS5 Image)"`); `sections` the JSAV's own section count, present only when `needsDecrypt` is false
+(an encrypted PS5 image isn't decrypted here, so its real section count isn't known yet). `empty_file`/`too_big`
+(over 64 MiB)/`bad_zip`/`unsupported_save` for a file Save Garage doesn't recognize at all; `bad_container` for a
+SLAYER1 wrapper with no save inside it, `bad_jsav` for an unwrapped Xbox/PC save that isn't a valid JSAV, and
+`xbox_keys_missing` when the source needs the player's own Xbox/PC save keys and none are loaded yet; `invalid_jsav`
+when a save that does decode fails its own integrity check (a bad section table, or missing inventory/stats
+sections, `money.SEC_INV`/`money.SEC_STAT`) — this is the only content check made on a save that decodes cleanly:
+anything that is a well-formed JSAV for GTA VI is accepted, whatever account, region or platform it actually came
+from.
+
+`POST /api/transfer/apply` `{"slot", "recentId"}` or `{"slot", "name", "b64"}`: starts the transfer as a background
+job the same way `/api/patch` does, and answers `{"ok": true, "job", "slot"}` at once. 404 `bad_slot` for an unknown
+slot; the job itself can fail with any of `/api/transfer/inspect`'s codes (re-checked inside the job, since an
+encrypted PS5 image is only decrypted there), plus `not_signed_in` when the source is an encrypted PS5 image and
+there is no GarlicSaves sign-in or local worker to decrypt it with, and `disk_full`/`autosave_too_big` the same way
+`/api/patch` can.
+
+`POST /api/transfer/read-sfo` `{"name", "b64"}`: reads a raw `param.sfo` file (Vice-Custom's own standalone-export
+helper, kept for a future "replace & re-sign" tool this fork doesn't offer yet) and answers `{"accountId",
+"titleId"}`, `accountId` the 16-hex `ACCOUNT_ID` in the byte order param.sfo stores it. 400 `bad_sfo` for a file
+that isn't a valid SFO.
+
 ## Encrypted PS5 saves (experimental: jailbroken PS5, or no Data Transfer)
 
 For a PS5 that can't pair or use Data Transfer (a jailbroken console above all). The player copies a GTA VI save off

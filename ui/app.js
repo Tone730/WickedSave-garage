@@ -33460,6 +33460,115 @@
     } catch (e) { b.disabled = false; problemToast(e); }
   }
 
+  // Re-Region & Account Transfer (1.71.0, engine/savetransfer.py): drop a GTA VI save from another PSN account,
+  // region (PPSA01547 / PPSA38500 / PPSA29660) or platform into this slot, keeping this slot's own Account ID,
+  // Region Title ID and 96-byte Keystone intact. A standalone dialog (findDlg's own pattern), not a card in a
+  // panel, since it replaces this slot's whole content rather than one edited value; the resulting save job is
+  // the ordinary patch job (job.kind 'patch'), so the pending bar's own progress/done/error cards show it.
+  function fileToB64(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',', 2)[1] || '');
+      r.onerror = () => reject(r.error || new Error('read_failed'));
+      r.readAsDataURL(file);
+    });
+  }
+  const TR = {slotFile: '', slotLabel: '', tab: 'recent', selRecentId: '', upName: '', upB64: '', preview: null, error: '', busy: false};
+  let trDlg = null;
+  function transferBtn() {
+    return slotOf(S.slot) ? `<button type="button" class="btn quiet" data-act="transfer-open">${ic('refresh')}Transfer / Re-Region</button>` : '';
+  }
+  function trLoadRecent() {    // recentSavesLoad's own fetch, plus a redraw of this dialog once it settles
+    if (S.recentSaves?.list || S.recentSaves?.busy) return;
+    S.recentSaves = {...(S.recentSaves || {}), busy: true, err: null};
+    api('/api/recent-saves').then(r => { S.recentSaves = {list: r.entries || [], busy: false, err: null}; })
+      .catch(e => { S.recentSaves = {list: S.recentSaves?.list || null, busy: false, err: e}; })
+      .finally(() => { S.mainKey = ''; renderMain(); if (trDlg?.open) trRender(); });
+  }
+  function trOpen(s) {
+    if (!s) return;
+    Object.assign(TR, {slotFile: s.file, slotLabel: slotLabel(s.inner) || s.inner, tab: 'recent', selRecentId: '', upName: '', upB64: '', preview: null, error: '', busy: false});
+    trLoadRecent();
+    trRender();
+    trDlg.showModal();
+  }
+  function trClose() { trDlg?.close(); }
+  async function trInspect() {
+    TR.preview = null; TR.error = '';
+    if (TR.tab === 'recent' && !TR.selRecentId) { trRender(); return; }
+    if (TR.tab === 'upload' && !TR.upB64) { trRender(); return; }
+    TR.busy = true; trRender();
+    try {
+      TR.preview = await api('/api/transfer/inspect', TR.tab === 'recent' ? {recentId: TR.selRecentId} : {name: TR.upName, b64: TR.upB64});
+    } catch (e) { TR.error = T(ERR[e.code] || e.detail || 'Could not read that save.'); }
+    finally { TR.busy = false; trRender(); }
+  }
+  async function trApply() {
+    if (TR.busy || !TR.preview || !TR.slotFile) return;
+    TR.busy = true; TR.error = ''; trRender();
+    try {
+      const body = TR.tab === 'recent' ? {slot: TR.slotFile, recentId: TR.selRecentId} : {slot: TR.slotFile, name: TR.upName, b64: TR.upB64};
+      await api('/api/transfer/apply', body);
+      const st = await api('/api/state'); onState(st);
+      trClose();
+      toast(T('Transfer started. This slot’s edits bar shows its progress.'), 'ok');
+    } catch (e) { TR.error = T(ERR[e.code] || e.detail || 'The transfer failed.'); TR.busy = false; trRender(); }
+  }
+  function trEnsure() {
+    if (trDlg) return trDlg;
+    trDlg = document.createElement('dialog');
+    trDlg.className = 'ffd'; trDlg.id = 'transfer-dialog'; trDlg.setAttribute('aria-labelledby', 'tr-h');
+    document.body.append(trDlg);
+    trDlg.addEventListener('click', e => { if (e.target === trDlg && !TR.busy) trClose(); });
+    trDlg.addEventListener('close', () => $('[data-act="transfer-open"]')?.focus({preventScroll: true}));
+    return trDlg;
+  }
+  function trRender() {
+    const dlg = trEnsure();
+    const r = S.recentSaves || {};
+    const recent = (r.list || []).slice(0, 25);
+    const sections = TR.preview?.sections, needsDecrypt = TR.preview?.needsDecrypt;
+    dlg.innerHTML = `<section class="tr-box" aria-labelledby="tr-h">
+      <div class="find-head"><h2 class="vh" id="tr-h">Re-Region &amp; Account Transfer</h2>
+        <strong class="tr-title"><span data-no-i18n>${esc(TR.slotLabel)}</span>: Re-Region &amp; Account Transfer</strong>
+        <button type="button" class="btn small quiet find-x" data-tr-close aria-label="Close">${ic('x')}</button></div>
+      <div class="tr-body">
+        <p class="note">Drop in any GTA VI save from another PSN account, region, or platform. This slot’s own Account ID, Region Title ID and Keystone stay intact, so the result still loads on this PS5 or Xbox.</p>
+        <div class="tr-tabs row" role="tablist">
+          <button type="button" class="btn small${TR.tab === 'recent' ? ' primary' : ' quiet'}" role="tab" aria-selected="${TR.tab === 'recent'}" data-tr-tab="recent">Recent saves (${recent.length})</button>
+          <button type="button" class="btn small${TR.tab === 'upload' ? ' primary' : ' quiet'}" role="tab" aria-selected="${TR.tab === 'upload'}" data-tr-tab="upload">Upload a save file</button>
+        </div>
+        ${TR.tab === 'recent'
+          ? (recent.length ? `<ul class="tr-list" role="listbox">${recent.map(x => `<li><button type="button" class="tr-item${TR.selRecentId === x.id ? ' is-sel' : ''}" role="option" aria-selected="${TR.selRecentId === x.id}" data-tr-recent="${esc(x.id)}">
+                <strong data-no-i18n>${esc(x.slotLabel || x.innerName || '')}</strong><span class="tr-item-sub">${esc(x.actionLabel || x.action || '')} · ${esc(x.platformLabel || '')}</span></button></li>`).join('')}</ul>`
+            : `<p class="detail">${r.busy ? ic('spinner') + ' Loading…' : 'Nothing kept here yet. Switch to Upload a save file instead.'}</p>`)
+          : `<div class="row"><label class="btn small file-btn">${ic('upload')}<span>${TR.upName ? esc(TR.upName) : 'Choose a save file'}</span><input type="file" data-tr-file></label></div>
+             <p class="detail">A decrypted <span data-no-i18n>SARCxxxx</span>/<span data-no-i18n>memory.dat</span>, an encrypted PS5 <span data-no-i18n>sdimg_*</span>, an Xbox/PC save, or a zip from another save tool.</p>`}
+        ${TR.error ? `<div class="callout danger" role="alert">${esc(TR.error)}</div>` : ''}
+        ${TR.preview ? `<div class="tr-preview">
+            <strong>${ic('check-circle')}Source verified: <span data-no-i18n>${esc(TR.preview.name || '')}</span></strong>
+            <dl class="kv"><dt>Source format</dt><dd data-no-i18n>${esc(TR.preview.sourceFormat || '')}</dd>
+              <dt>Size</dt><dd>${mb(TR.preview.size || 0)} MB</dd>
+              <dt>JSAV sections</dt><dd>${needsDecrypt ? 'Decrypts automatically' : nf.format(sections || 0)}</dd>
+              <dt>This slot’s original</dt><dd>Backed up automatically</dd></dl></div>` : ''}
+      </div>
+      <div class="find-head tr-foot">
+        <span class="detail">The slot’s original is kept, so Undo these edits still works afterward.</span>
+        <div class="row"><button type="button" class="btn small quiet" data-tr-close ${TR.busy ? 'disabled' : ''}>Close</button>
+          <button type="button" class="btn small primary" data-tr-apply ${!TR.busy && TR.preview ? '' : 'disabled'}>${TR.busy ? ic('spinner') + 'Working…' : 'Transfer into this slot'}</button></div>
+      </div></section>`;
+    dlg.querySelectorAll('[data-tr-close]').forEach(b => b.addEventListener('click', () => { if (!TR.busy) trClose(); }));
+    dlg.querySelectorAll('[data-tr-tab]').forEach(b => b.addEventListener('click', () => { if (TR.busy) return; TR.tab = b.dataset.trTab; TR.preview = null; TR.error = ''; trRender(); }));
+    dlg.querySelectorAll('[data-tr-recent]').forEach(b => b.addEventListener('click', () => { if (TR.busy) return; TR.selRecentId = b.dataset.trRecent; trInspect(); }));
+    const fi = dlg.querySelector('[data-tr-file]');
+    if (fi) fi.addEventListener('change', async () => {
+      const f = fi.files?.[0]; if (!f) return;
+      TR.upName = f.name; TR.upB64 = await fileToB64(f);
+      await trInspect();
+    });
+    dlg.querySelector('[data-tr-apply]')?.addEventListener('click', trApply);
+  }
+
   // Usage view (owner tool, not linked anywhere): open #usage in the address bar. Shows how the decryption service is
   // answering and, when a personal worker is set, how often it has stepped in. Reads state only; no controls.
   function viewUsage() {
@@ -35717,7 +35826,7 @@
          ${platState('local').result?.target === 'vodka' ? '' : `<div class="row"><button class="btn primary" data-act="vodka-goto">${ic('pc')}Put it in VODKA’s saves</button></div>`}`
       : st.localEdit && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits saved on this computer</span>${slotLine(s)}<small>${xboxUI() ? 'Edit another save, or send them back to Xbox.' : 'Export the file, or prepare to send it to the PS5.'}</small></div>
-         <div class="row"><button class="btn primary" data-act="local-goto-export">${ic('download')}Go to export</button><button class="btn quiet" data-act="go" data-view="recentsaves">${ic('time')}Recent saves</button></div>`
+         <div class="row"><button class="btn primary" data-act="local-goto-export">${ic('download')}Go to export</button><button class="btn quiet" data-act="go" data-view="recentsaves">${ic('time')}Recent saves</button>${transferBtn()}</div>`
       : s.modified && s.sentEdits && !isDirty      // 1.70.0 (arran592_26103): the PS5 has them, so nothing waits (engine edits_sent)
       ? `<div class="sum"><span id="pending-title">Edits sent to the PS5</span>${slotLine(s)}<small><span>The PS5 has taken them.</span> <span>Load it from Load Game, or with Continue for the Autosave.</span></small></div>
          <div class="row">${canUndoSaved(s) ? '<button class="btn quiet" data-act="undo-saved">' + ic('restore') + 'Undo these edits</button>' : ''}<button class="btn" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`
@@ -35731,7 +35840,7 @@
            <button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}${saving ? ' aria-busy="true"' : ''}>${ic(saving ? 'spinner' : 'save')}${saving ? 'Saving…' : 'Save edits to this save'}</button></div>`
       : `<div class="sum"><span id="pending-title">Edits saved</span>${slotLine(s)}<small>${n === 1 ? '1 change.' : `${n} changes.`} ${xboxUI() ? 'Edit another save, or send them back to Xbox.' : 'Edit another save, or send them back to the PS5.'}</small></div>
          <div class="row"><button class="btn quiet" data-act="review" aria-expanded="${S.reviewOpen}">${S.reviewOpen ? 'Hide list' : 'Review'}</button>${canUndoSaved(s) ? '<button class="btn quiet" data-act="undo-saved">' + ic('restore') + 'Undo these edits</button>' : ''}${copyButton(st)}${saveAllButton(st, busy)}
-           <button class="btn quiet" data-act="go" data-view="recentsaves">${ic('time')}Recent saves</button>
+           <button class="btn quiet" data-act="go" data-view="recentsaves">${ic('time')}Recent saves</button>${transferBtn()}
            <button class="btn primary" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`;
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${c.plain != null ? esc(c.plain) : `${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}`}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
@@ -37414,6 +37523,7 @@
       return;
     }
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
+    if (a === 'transfer-open') { trOpen(slotOf(S.slot)); return; }
     if (a === 'discard') {
       const s = slotOf(S.slot);
       if (!s) return;

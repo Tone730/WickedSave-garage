@@ -4961,6 +4961,9 @@ def summarize(plog):
         w = x.get('what')
         if w == 'money':
             out.append({'kind': x.get('kind'), 'from': x.get('from'), 'to': x.get('to')})
+        elif w == 'transfer':   # Re-Region & Account Transfer (engine/savetransfer.py): the whole save was replaced
+            out.append({'kind': 'transfer', 'label': x.get('label') or 'Re-Region / Account Transfer',
+                        'from': x.get('from'), 'to': x.get('to')})
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
@@ -6939,6 +6942,101 @@ def patch_finish(ready):
         STATE['readyToUpload'] = True
     _record_recent_save(ready['data'], slot, changes,
                         platform=str((STATE.get('platform') or {}).get('source') or 'ps5').lower(), session_key=str(sess))
+
+
+def transfer_prepare(slot_file, jsav_data, *, label, frm, to):
+    """Re-Region & Account Transfer (engine/savetransfer.py; ported from Vice-Custom, NexusRisen, GPL-3.0;
+    CREDITS.md): stage jsav_data (an already-validated, region- and account-free GTA VI save) as the whole content of
+    slot_file, in place of the small in-place edits patch_prepare makes from an `edits` dict. The slot's own container
+    (param.sfo's ACCOUNT_ID and TITLE_ID, sce_sys/keystone) is untouched: only the inner save file changes, the same
+    as any other edit (stage_folder copies everything else as it is). Returns None for a local-file session (nothing
+    left to finish); otherwise what patch_finish takes to put it in place.
+    label, frm, to: the Save edits card's line for this transfer ({'kind': 'transfer', 'label', 'from', 'to'})."""
+    sess = Path(STATE['session'])
+    slot = slot_by_file(slot_file)
+    if not slot:
+        raise Fail('bad_slot')
+    need_room('saving the transfer', EDIT_MIN_FREE)
+    stage('patching')
+    data = jsav_data
+    plog = [{'what': 'transfer', 'label': label, 'from': frm, 'to': to}]
+    if slot['file'] == savedit.AUTOSAVE_FILE and len(data) > savedit.AUTOSAVE_MAX:
+        data = savedit.autosave_trim(data)
+        if len(data) > savedit.AUTOSAVE_MAX:
+            raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX),
+                       slot=slot['file'], info={'size': len(data), 'limit': savedit.AUTOSAVE_MAX})
+    if STATE.get('localEdit'):
+        folder = sess / 'edited'
+        folder.mkdir(exist_ok=True)
+        tmp = folder / 'pending.tmp'
+        data = money.repad(data)
+        try:
+            tmp.write_bytes(data)
+            os.replace(tmp, folder / slot['inner'])
+        except BaseException:                   # a full drive: the earlier edited file stays, never half of one
+            tmp.unlink(missing_ok=True)
+            raise
+        with LOCK:
+            slot.update(modified=True, applied={}, changes=summarize(plog))
+            enc_refresh()                       # an encrypted export made before this is out of date now
+        stage('local_saved')
+        _record_recent_save(data, slot, summarize(plog), platform='local', session_key=str(sess))
+        return None
+    mod = sess / 'mod' / Path(slot['dir']).name
+
+    def fill(work):
+        (work / slot['inner']).write_bytes(data)
+        when = date_edited(work, slot['file'])
+        fresh_revision(work, slot['file'], when)
+        prepare_encrypt(work, slot)
+        return when
+    dated = stage_folder(slot['dir'], mod, fill)
+    return {'slot': slot, 'mod': mod, 'edits': {}, 'plog': plog, 'dated': dated, 'data': data}
+
+
+def job_transfer_apply(slot_file, ext, src_name):
+    """The job behind /api/transfer/apply: ext (savetransfer.extract_jsav's result) decrypted if it still needs a PS5
+    worker (an 'encrypted_ps5' image; stage('decrypting') the same way a download's own story save is decrypted),
+    validated (savetransfer.summarize_jsav), and written into slot_file (transfer_prepare, then patch_finish)."""
+    import savetransfer
+    slot = slot_by_file(slot_file)
+    if not slot:
+        raise Fail('bad_slot')
+    try:
+        if ext['kind'] == 'encrypted_ps5':
+            if W is None:
+                raise Fail('not_signed_in', 'An active PS5 worker backend is needed to decrypt an encrypted PS5 image.')
+            stage('decrypting', slotFile=slot_file, slotIndex=1, slotCount=1)
+            sess_dir = Path(STATE['session'])
+            tmp_dir = sess_dir / 'transfer_tmp'
+            if tmp_dir.exists():
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+            tmp_dir.mkdir(parents=True, exist_ok=True)
+            enc_in = tmp_dir / ext['imageName']
+            enc_in.write_bytes(ext['raw'])
+            dec_out = tmp_dir / 'dec'
+            dec_out.mkdir(parents=True, exist_ok=True)
+            top = Path(W.decrypt(str(enc_in), str(dec_out), on_status=lambda s: log('transfer decrypt: %s' % s)))
+            jsav = next((cand.read_bytes() for cand in top.rglob('*')
+                         if cand.is_file() and cand.stat().st_size >= 16 and cand.read_bytes()[:4] == b'JSAV'), None)
+            if jsav is None:
+                raise Fail('bad_jsav', 'No GTA VI JSAV save was found inside the encrypted PS5 image.')
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+        else:
+            jsav = ext['jsav']
+        summary = savetransfer.summarize_jsav(jsav, source_format=ext['sourceFormat'], name=ext.get('inner') or src_name)
+    except savetransfer.TransferError as e:
+        raise Fail(e.code, e.detail)
+    except encsave.EncSaveError as e:
+        raise Fail(e.code, e.detail)
+    ready = transfer_prepare(slot_file, jsav, label='Re-Region / Account Transfer',
+                              frm=slot.get('subtitle') or slot['inner'],
+                              to='%s (%s)' % (src_name, summary['sourceFormat']))
+    if ready is None:
+        xbox_sync()
+        return
+    patch_finish(ready)
+    stage('ready_to_upload')
 
 
 LOCAL_PREVIOUS = {}
@@ -12371,6 +12469,61 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, profileshare.read(body))
                 except _fl.FeatureError as e:
                     return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
+            if path == '/api/transfer/read-sfo':         # Re-Region & Account Transfer: what account/title a target slot's param.sfo names
+                import savetransfer
+                try:
+                    raw = savetransfer.decode_b64_payload((body or {}).get('b64', ''))
+                    info = savetransfer.read_sfo_info(raw)
+                    return self._send(200, {'ok': True, **info})
+                except savetransfer.TransferError as e:
+                    raise Fail(e.code, e.detail)
+            if path == '/api/transfer/inspect':          # a source save to transplant, without writing anything yet
+                import savetransfer
+                body = body if isinstance(body, dict) else {}
+                try:
+                    if body.get('recentId'):
+                        meta, fp = recentsaves.get_entry(DATA, body.get('recentId'))
+                        if meta is None or fp is None or not fp.exists():
+                            raise savetransfer.TransferError('bad_slot', 'Recent save entry no longer exists.')
+                        src_name = meta.get('slotLabel') or meta.get('mission') or meta.get('innerName') or fp.name
+                        raw = fp.read_bytes()
+                    else:
+                        src_name = str(body.get('name') or 'save')
+                        raw = savetransfer.decode_b64_payload(body.get('b64', ''))
+                    ext = savetransfer.extract_jsav(src_name, raw, keys=xbox_keys())
+                    if ext['kind'] == 'encrypted_ps5':
+                        return self._send(200, {'ok': True, 'name': ext['imageName'], 'sourceFormat': ext['sourceFormat'],
+                                                 'size': len(ext['raw']), 'sections': None, 'needsDecrypt': True})
+                    summary = savetransfer.summarize_jsav(ext['jsav'], source_format=ext['sourceFormat'], name=ext.get('inner') or src_name)
+                    summary['needsDecrypt'] = False
+                    return self._send(200, summary)
+                except savetransfer.TransferError as e:
+                    raise Fail(e.code, e.detail)
+                except encsave.EncSaveError as e:
+                    raise Fail(e.code, e.detail)
+            if path == '/api/transfer/apply':            # transplant the inspected source save into a target slot
+                import savetransfer
+                body = body if isinstance(body, dict) else {}
+                slot = slot_by_file(body.get('slot', '')) if STATE.get('session') else None
+                if not slot:
+                    raise Fail('bad_slot')
+                try:
+                    if body.get('recentId'):
+                        meta, fp = recentsaves.get_entry(DATA, body.get('recentId'))
+                        if meta is None or fp is None or not fp.exists():
+                            raise savetransfer.TransferError('bad_slot', 'Recent save entry no longer exists.')
+                        src_name = meta.get('slotLabel') or meta.get('mission') or meta.get('innerName') or fp.name
+                        raw = fp.read_bytes()
+                    else:
+                        src_name = str(body.get('name') or 'save')
+                        raw = savetransfer.decode_b64_payload(body.get('b64', ''))
+                    ext = savetransfer.extract_jsav(src_name, raw, keys=xbox_keys())
+                except savetransfer.TransferError as e:
+                    raise Fail(e.code, e.detail)
+                except xboxsave.XboxSaveError as e:
+                    raise Fail(e.code, e.detail)
+                jid = start_job('patch', lambda: job_transfer_apply(slot['file'], ext, src_name), slots=[slot['file']])
+                return self._send(200, {'ok': True, 'job': jid, 'slot': slot['file']})
             if path == '/api/patch':                   # every edit for one save in one request
                 slot = body['slot']
                 if not isinstance(slot, str) or not slot_by_file(slot):

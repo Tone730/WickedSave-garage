@@ -4613,6 +4613,23 @@ details.note-fold > summary:focus-visible { outline: 2px solid var(--sg-focus); 
 .fo-w { display: flex; flex-wrap: wrap; gap: .25rem; padding-inline-start: 1.5rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .fo-d { padding-inline-start: 1.5rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
 .find-none { padding: var(--sg-space-4); color: var(--sg-text-2); }
+/* Re-Region & Account Transfer dialog (1.71.0): the .ffd shell (width/backdrop) with its own 3-row grid, since its
+   middle row (not the last) is the one that scrolls. */
+.tr-box { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: inherit; }
+.tr-title { flex: 1; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-2); }
+.tr-title span { color: var(--sg-text-1); }
+.tr-body { padding: 0 var(--sg-space-4) var(--sg-space-4); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--sg-space-3); align-content: start; }
+.tr-tabs { flex-wrap: wrap; }
+.tr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 14rem; overflow-y: auto; }
+.tr-item { width: 100%; text-align: start; display: grid; gap: .15rem; padding: .6rem .8rem; border-radius: var(--sg-radius-sm); border: 1px solid transparent;
+  background: var(--sg-surface-sunken); color: var(--sg-text-1); cursor: pointer; }
+.tr-item.is-sel { background: var(--sg-surface-3); border-color: rgb(253 93 98 / .55); }
+@media (hover: hover) and (pointer: fine) { .tr-item:hover { background: var(--sg-surface-2); } }
+.tr-item-sub { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.tr-preview { display: grid; gap: var(--sg-space-2); padding: var(--sg-space-3); border-radius: var(--sg-radius-md); background: var(--sg-surface-sunken); }
+.tr-preview > strong { display: flex; align-items: center; gap: .4rem; }
+.tr-preview .icon { width: 1.1rem; height: 1.1rem; color: var(--sg-ok, #6ee7b7); }
+.tr-foot { justify-content: space-between; flex-wrap: wrap; gap: var(--sg-space-2); }
 /* the place Find a feature opened: a gold ring that fades */
 .is-found { outline: 2px solid var(--sg-sun-gold); outline-offset: 4px; border-radius: var(--sg-radius-sm); animation: sg-found 2.4s var(--sg-ease-out) forwards; }
 @keyframes sg-found { 0%, 70% { outline-color: var(--sg-sun-gold); } 100% { outline-color: transparent; } }
