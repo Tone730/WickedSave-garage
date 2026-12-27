@@ -74,13 +74,16 @@ def _money(src, dst, changes, skipped):
             nc['stacks'] = True
         if ch.get('repair') and dt.get('foreignBoxes'):
             nc['repair'] = True
+        if ch.get('from') in money.PENDING_SENDERS and dt['kind'] == 'pending':
+            nc['from'] = ch['from']
         lim = dt.get('maxStacks') if nc.get('stacks') else dt.get('max')
         more = next((x for x in dt.get('tiers') or [] if x['tier'] == ch.get('tier')), None)
         if more:                                                # a higher BuckMe limit this save doesn't have yet
             nc['tier'], lim = more['tier'], max(lim or 0, more['max'])
         if lim is not None:
             nc['newValue'] = min(nc['newValue'], lim)
-        if nc['newValue'] == dt['value'] and not nc.get('repair') and not nc.get('tier') and not dt.get('stuck'):
+        relabel = nc.get('from') is not None and nc['from'] != (dt.get('sender') or 'anonymous')
+        if nc['newValue'] == dt['value'] and not nc.get('repair') and not nc.get('tier') and not dt.get('stuck') and not relabel:
             continue                                            # that save already has this amount
         out.append(nc)
     return out

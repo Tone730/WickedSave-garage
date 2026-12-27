@@ -6438,6 +6438,8 @@ def patch_edits(body):
         raise ValueError('repair must be true or false')    # the BuckMe limit fix (issue #19)
     if any(isinstance(c, dict) and c.get('tier') not in (None, *money.TIERS) for c in edits['money']):
         raise ValueError('tier must be one of ' + ', '.join(money.TIERS))    # a higher BuckMe limit (issue #774)
+    if any(isinstance(c, dict) and c.get('from') is not None and c['from'] not in money.PENDING_SENDERS for c in edits['money']):
+        raise ValueError('from must be one of: ' + ', '.join(money.PENDING_SENDERS))   # who BuckMe pending says it's from
     if body.get('completion'):
         c = body['completion']
         if not isinstance(c, dict):

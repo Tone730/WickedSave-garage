@@ -313,6 +313,14 @@ most `maxEntries` of them). The game may refuse deposits above half the BuckMe l
 BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `silver` ($100,000), `gold` ($500,000)
 or `black` ($2,000,000, the tier the game calls Premium and its own top limit: 15,000 + 85,000 + 400,000 + 1,500,000,
 one money row in each box).
+A queued pending deposit can also say who it's from: `sender` is the key currently stored in the save's own ledger
+entries (`anonymous` by default), `senders` lists every key a `patch` change's `from` may use (`anonymous` and 12 GTA
+VI contacts: `moses`, `dunk`, `brian`, `cal`, `randy`, `pete`, `yasmani`, `kenton`, `billy`, `andy`, `bret`, `tyrone`),
+and `anonymous`/`anonymousTotal` count the currently-active entries (and their total) that are still anonymous. A
+`from` on a pending change (`/api/patch` below) relabels the queue to that sender even at the save's current amount
+(a relabel-only edit, logged as `{"what": "pending_sender", "from": "...", "entries": n}`); omitting `from` on a later
+edit keeps whichever sender the save already has. Ported from Vice-Custom (NexusRisen, GPL-3.0; CREDITS.md),
+experimental and not yet tested on a PS5.
 The game spends only a box's first row; `extraRows` counts the rows after it under the own boxes other than the
 $85,000 box (third-party editors put hundreds under the Premium box, which BuckMe shows as a $1,000,000,000 limit). Any
 bank edit empties them, so setting the bank to `max` makes it all spendable, and no stacks are ever added there.
@@ -1267,7 +1275,10 @@ or `false`, bank only) also takes those Family Savings boxes and their money row
 so BuckMe's limit is the game's own again; with the same amount it changes nothing else. `"tier": "gold"` on a bank change
 (1.69.0, `silver`, `gold` or `black`) first adds the bank's own money boxes the save is missing up to that BuckMe tier, so
 `newValue` can go up to that tier's `max`; the item's `tiers` lists the ones above its own as `{"tier", "max"}`. Two
-players did this on a PS5 (issues #499 and #774). A money edit keeps the
+players did this on a PS5 (issues #499 and #774). `"from": "moses"` on a BuckMe pending edit (pending only, one of the
+item's own `senders`; HTTP 400 for any other kind or an unknown sender) says who the queued deposit is from; it
+relabels the save's already-queued entries to that sender even when `newValue` equals `value` (a relabel-only edit),
+and omitting it keeps whichever sender the save already has (the item's `sender`). A money edit keeps the
 save's money stats in step: a bank edit the character's `moneyownednowbank` (checking) and `moneyownednow` (cash plus
 checking), a Family Savings edit `moneyownednowsavings`, a bed stash edit any protagonist's `moneyownednowstash` that
 matches the old stash balance (moving their `moneyownednow` by as much), and a cash edit the character's own

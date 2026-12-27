@@ -5626,7 +5626,7 @@
   }
 
   const rawKey = (sec, path) => sec + ':' + JSON.stringify(path);
-  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, equip: {}, outfitEditor: {}, stacksOn: {}, repairOn: {}});
+  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, removeItems: {}, consumables: {}, missingAmmo: {}, outfits: {}, equip: {}, outfitEditor: {}, stacksOn: {}, repairOn: {}, fromOn: {}});
   // 1.62.0 (piercebuy, GitHub #400): "Take the piercings out of every look record" staged, {who: true} (clPierceFixHtml)
   const lpEdit = x => Object.fromEntries(['lucia', 'jason'].filter(w => x?.[w] === true).map(w => [w, true]));
   const lpCount = x => Object.keys(lpEdit(x)).length;
@@ -5634,6 +5634,10 @@
   const stacksOn = (file, key) => !!draftOf(file).stacksOn?.[key];
   // the BuckMe limit fix for this bank field: its change carries repair: true, and stays a change at the same amount
   const repairOn = (file, key) => !!draftOf(file).repairOn?.[key];
+  // who a BuckMe pending deposit is picked to say it's from, when that differs from what the save already has
+  // (money.scan's 'sender'): the picked sender key, or undefined to leave it as the save has it. Ported from Vice
+  // Custom (NexusRisen/Vice-Custom, GPL-3.0; CREDITS.md)
+  const fromOn = (file, key) => draftOf(file).fromOn?.[key];
   // Saved outfits (outfits.py) draft: d.outfits[who] is [outfit ids] to add, or {add: [ids], clear: [slot hexes], place:
   // {id: slot hex}} once a slot is cleared or replaced (place: the slot a replacing outfit goes into); the engine takes
   // either shape. These read and write it either way.
@@ -5806,7 +5810,7 @@
   // open again (after closing Save Garage, an update restart, a reload), the page offers them back: "You have N unsaved
   // changes from <time>", Keep them or Discard. Never for another save or a newer download of it (another key). A draft
   // whose edits are all saved is dropped: the save itself keeps those.
-  const DRAFT_PARTS = ['money', 'ammo', 'stats', 'world', 'raw', 'completion', 'guns', 'items', 'removeItems', 'consumables', 'missingAmmo', 'outfits', 'equip', 'outfitEditor', 'stacksOn', 'repairOn'];
+  const DRAFT_PARTS = ['money', 'ammo', 'stats', 'world', 'raw', 'completion', 'guns', 'items', 'removeItems', 'consumables', 'missingAmmo', 'outfits', 'equip', 'outfitEditor', 'stacksOn', 'repairOn', 'fromOn'];
   // a draft from somewhere else (an older version's page, a kept copy) in the shapes this page works with, or null when
   // it can't be: a missing part comes back empty, so counting and saving it never throws
   function draftFix(d) {
@@ -5979,6 +5983,10 @@
   // BuckMe's tier, from the highest of the bank's own boxes the save has (money.scan's tier); the game calls the top one,
   // money.py's 'black', Premium (BuckMe's card on a PS5)
   const TIER = {standard: 'BuckMe tier: Standard', silver: 'BuckMe tier: Silver', gold: 'BuckMe tier: Gold', black: 'BuckMe tier: Premium'};
+  // Who a queued BuckMe pending deposit says it's from (money.py's PENDING_SENDERS); the names are GTA VI contacts, so
+  // they stay in English like Lucia and Jason. Ported from Vice Custom (NexusRisen/Vice-Custom, GPL-3.0; CREDITS.md)
+  const PENDING_FROM = {anonymous: 'Anonymous', moses: 'Moses Watkins', dunk: 'Dunk', brian: 'Brian', cal: 'Cal',
+    randy: 'Randy', pete: 'Pete', yasmani: 'Yasmani', kenton: 'Kenton', billy: 'Billy', andy: 'Andy', bret: 'Bret', tyrone: 'Tyrone'};
   function panelMoney(s) {
     const items = (s.items || []).filter(x => x.kind !== 'other');
     const name = x => ({bank: 'Bank account', pending: 'BuckMe pending', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash, ' + (x.inv === 0 ? 'Lucia' : 'Jason')})[x.kind];
@@ -6002,6 +6010,19 @@
     const d = draftOf(s.file), shown = x => { const dr = x && d.money[`${x.inv}:${x.idx}`]; return dr ? dr.newValue : x?.value; };
     const bank = items.find(x => x.kind === 'bank'), sav = items.find(x => x.kind === 'savings');
     const who = x => x.kind !== 'cash' ? '' : `<img class="av" src="art/${x.inv === 0 ? 'lucia' : 'jason'}-avatar-256.webp" alt="" width="256" height="256" decoding="async">`;
+    // who BuckMe pending says a queued deposit is from: Anonymous or one of 12 GTA VI contacts (money.scan's 'senders'),
+    // picked per field and kept across reopening the save (money.py relabels the ledger entries themselves, so it
+    // reads back as the picked sender even after the page is closed and the save reopened).
+    const pendingFrom = (x, key) => {
+      const saved = x.sender || 'anonymous', cur = fromOn(s.file, key) ?? saved;
+      const opts = (x.senders || ['anonymous']).filter(k => PENDING_FROM[k]);
+      if (opts.length < 2) return '';
+      return `<div class="row mg3-sender"><label class="mg3-sender-label" for="mg3-from-${esc(key)}">Deposit from</label>
+        <select id="mg3-from-${esc(key)}" class="input" data-pending-from="${esc(key)}" data-pending-saved="${esc(saved)}">
+          ${opts.map(k => `<option value="${esc(k)}" ${k === 'anonymous' ? '' : 'data-no-i18n'} ${k === cur ? 'selected' : ''}>${esc(PENDING_FROM[k])}</option>`).join('')}
+        </select></div>
+        <span class="help">The sender stays picked when you reopen this save.</span>`;
+    };
     // what is wrong with the bank and how to fix it, next to it, with the button that fixes it.
     // TODO(pb-): adopt the shared problem card from rd3-errors after the merge: mg3Problem's {what, fix, act} map onto it
     const problem = (x, key) => {
@@ -6052,6 +6073,7 @@
         <section class="field mg3-card${main ? ' mg3-main' : ''}${x.kind === 'cash' ? ' cashfield' : ''}" aria-labelledby="${hid}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})">
           <div class="mg3-card-head"><h3 class="mg3-name" id="${hid}">${who(x)}${esc(name(x))}</h3>${tag}</div>
           <p class="mg3-now"><span>In the save now:</span> <b class="fig">$${nf.format(x.value)}</b></p>
+          ${x.kind === 'pending' ? pendingFrom(x, key) : ''}
           ${problem(x, key)}
           <div class="inputs">${cell({kind: 'money', key, label: 'Amount in dollars', value: x.value, display: String(x.value), unit: 'money', type: 'int', max: lim, wide: true, money: true,
             attrs: `data-inv="${x.inv}" data-idx="${x.idx}" data-label="${esc(name(x))}"`, extra: quick + `<button class="btn small" data-act="fill" data-to="${lim}" aria-describedby="${hid}">Max</button>`})}</div>
@@ -6134,6 +6156,26 @@
     const v = fromDisplay(input.value, 'money', 'int');
     if (!el.checked && input.value.trim() !== input.dataset.init && v != null && v > +el.dataset.max) input.value = el.dataset.max;
     onEdit(input);
+  }
+
+  // picking who a BuckMe pending deposit is from: stored in its own draft (so retyping the amount keeps it), and
+  // committed as 'from' on the pending change -- even at the same amount, which only relabels the deposit already
+  // queued (engine/money.py's patch(): a 'from' that differs from the save's own sender relabels it in place).
+  // Ported from Vice Custom (NexusRisen/Vice-Custom, GPL-3.0; CREDITS.md)
+  function onSenderPick(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file), key = el.dataset.pendingFrom, v = el.value, saved = el.dataset.pendingSaved || 'anonymous';
+    d.fromOn ??= {};
+    if (v === saved) delete d.fromOn[key]; else d.fromOn[key] = v;
+    const x = (s.items || []).find(i => `${i.inv}:${i.idx}` === key);
+    const cur = d.money[key];
+    if (v === saved) {
+      if (cur) { delete cur.from; if (cur.newValue === cur.value && !cur.repair && !cur.tier) delete d.money[key]; }
+    } else if (x) {
+      d.money[key] = cur ? {...cur, from: v} : {inv: x.inv, idx: x.idx, value: x.value, newValue: x.value, label: 'BuckMe pending', from: v};
+    }
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
   }
 
   // ---- ammo
@@ -35782,16 +35824,16 @@
       const max = Number(el.max), min = Number(el.min);
       const bad = !same && (newValue === null || (el.max !== '' && newValue > max * (el.dataset.unit === 'ms' ? 3600000 : el.dataset.unit === 'distance' ? 1000 : 1)) || newValue < (Number.isFinite(min) ? min : 0));
       el.setAttribute('aria-invalid', bad ? 'true' : 'false');
-      if (bad) { const c = d[bucket][key]; if (kind === 'money' && c?.tier) c.newValue = c.value; else delete d[bucket][key]; mark(cellEl, false, el); renderPending(); renderCounts(); return; }
+      if (bad) { const c = d[bucket][key]; if (kind === 'money' && (c?.tier || c?.from)) c.newValue = c.value; else delete d[bucket][key]; mark(cellEl, false, el); renderPending(); renderCounts(); return; }
     }
-    const fix = kind === 'money' && repairOn(s.file, key), tier = kind === 'money' && d.money[key]?.tier;
-    if (same && !fix && !tier) delete d[bucket][key];
+    const fix = kind === 'money' && repairOn(s.file, key), tier = kind === 'money' && d.money[key]?.tier, frm = kind === 'money' && fromOn(s.file, key);
+    if (same && !fix && !tier && !frm) delete d[bucket][key];
     else {
       const base = {value: orig, newValue: same ? orig : newValue, label: tier ? 'Bank account (higher BuckMe limit)' : el.dataset.label || ''};
       d[bucket][key] = kind === 'stat'
         ? {group: el.dataset.group, row: +el.dataset.row, base: +el.dataset.base, qual: +el.dataset.qual, owner: +el.dataset.owner, ...base}
         : {inv: +el.dataset.inv, idx: +el.dataset.idx, ...base, ...(kind === 'money' && stacksOn(s.file, key) ? {stacks: true} : {}),
-           ...(fix ? {repair: true} : {}), ...(tier ? {tier} : {})};
+           ...(fix ? {repair: true} : {}), ...(tier ? {tier} : {}), ...(frm ? {from: frm} : {})};
     }
     mark(cellEl, !same, el);
     if (kind === 'stat') updateTotal(el);
@@ -38014,6 +38056,7 @@
         || el.dataset.gaUnown !== undefined || el.dataset.gaUntrackBox !== undefined
         || el.dataset.gaGiveStory !== undefined || el.dataset.gaRecover !== undefined || el.dataset.gaHome !== undefined || el.dataset.gaPickPspec !== undefined || el.dataset.gaFuel !== undefined) onGarage(el);   // 1.60.0: Remove a garage's and Also remove its tracker's boxes reached nothing; 1.67.0: the story-safehouse give (#544) and the out-of-order-give recovery boxes reached nothing either, so ticking a safehouse never staged (menezesphc, .ve.), and the police-spec pick on an added car (#523) was unreachable the same way
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);
+    if (el.dataset.pendingFrom !== undefined) onSenderPick(el);
     if (el.dataset.edit && el.type === 'checkbox') onEdit(el);
     if (el.dataset.raw && el.type === 'checkbox') onRaw(el);
     if (el.dataset.find === 'varies' || el.dataset.find === 'named' || el.dataset.find === 'game') {

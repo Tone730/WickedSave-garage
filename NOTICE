@@ -10,7 +10,8 @@ from (the local service, the money editor and the GarlicSaves client), GarlicTra
 Transfer code in vendor/poc and the GarlicSaves sign-in flow), GTA-VI-61-CheatCodes-Unlocker (formerly
 GTA-VI-Early-Cheats) by EizoVoid (the cheat mapping in engine/cheatdata.py), ViceHex by spk-c (parts of
 engine/platforms.py, adapted from its engine/victory_save.py), and Vice-Custom by NexusRisen (the Recent saves history
-in engine/recentsaves.py). It also includes code ported from gta6-ps5-to-victory by
+in engine/recentsaves.py, and the BuckMe pending deposit senders in engine/money.py and engine/copyedits.py). It also
+includes code ported from gta6-ps5-to-victory by
 Noamb15 under the MIT License (in engine/xboxsave.py, which carries that licence's notice, and the slot files of
 engine/platforms.py). The app links to xbox-cloud-save-downloader by ardax12 (MIT) but doesn't include it. See
 CREDITS.md. Their copyright stays with them.

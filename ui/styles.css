@@ -5062,6 +5062,9 @@ details.cp3-details > summary { display: inline-flex; align-items: center; min-h
 .mg3-now .fig { font-family: var(--sg-font-display); font-stretch: var(--sg-num-stretch); font-weight: 720; font-size: 1.375rem; line-height: 1.1; color: var(--sg-text-1);
   font-variant-numeric: tabular-nums lining-nums; }
 .mg3-money .mg3-now .fig { color: var(--sg-cash); direction: ltr; }
+.mg3-sender { margin: .3rem 0; }
+.mg3-sender-label { font-size: var(--sg-text-small); color: var(--sg-text-2); white-space: nowrap; }
+.mg3-sender select.input { flex: 1 1 auto; min-width: 0; }
 .mg3-card .inputs { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
 .mg3-card .cell { min-width: 0; }
 .mg3-card .cell .was { display: none; }                   /* "In the save now" says it */
