@@ -2603,7 +2603,7 @@
 "Equip item by hash": "Tárgy felszerelése hash alapján",
 "Outfit editor": "Öltözékszerkesztő",
 "The clothing data names garments by hashing over the game’s model file names it lists, and links each garment to its model.": "A ruházati adatok a játék modellfájljainak neveiből képzett hash alapján azonosítják a ruhadarabokat, és minden ruhadarabot összekapcsolnak a modelljével.",
-"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "A Legutóbbi mentések előzménye – amely dátumozott mentési pontot készít minden, ezen a számítógépen megőrzött mentésről – ebből lett átültetve.",
+"The Recent saves history, a dated checkpoint of every save kept on this computer, is ported from it.": "A Legutóbbi mentések előzménye (amely dátumozott mentési pontot készít minden, ezen a számítógépen megőrzött mentésről) ebből lett átültetve.",
 "Recent saves": "Legutóbbi mentések",
 "A dated checkpoint of every save made in the editor on this computer, kept so an earlier version can still be found. Saving the same open save again replaces its checkpoint here; it never touches the real save on a PS5 or Xbox.": "Dátumozott mentési pont minden, a szerkesztőben ezen a számítógépen készített mentésről, hogy egy korábbi változat is megtalálható maradjon. Ugyanannak a nyitott mentésnek az újbóli mentése felülírja az itteni mentési pontot; a valódi mentést egy PS5-ön vagy Xboxon soha nem érinti.",
 "Kept": "Megőrizve",

@@ -690,6 +690,7 @@ for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
   });
   await pg.keyboard.press('Tab');
   await pg.keyboard.press('Tab');
+  await pg.keyboard.press('Tab');  // one more than before: Fill every balance (mg3-hero) now sits ahead of the bank card
   await settle(pg);
   out.moneyFocus = { forward: await visible() };
   await pg.keyboard.press('Tab');
