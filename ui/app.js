@@ -6125,7 +6125,8 @@
         <p class="mx-lead">Change how much money is in your bank and the other places money is kept.</p>
         ${items.length && s.firstChapter ? `<p class="note warn mg3-ch1">You’re in chapter 1. Before chapter 2 starts, the story takes the money in the bank, the wallets and the bed stash. Family Savings stay. If you want a lot of money, wait until chapter 2.</p>` : ''}</header>
       ${!items.length ? early() + empty('This save has no money balances to edit.', 'cash') + `<details class="mx-fold mx-learn"><summary>${ic('chevron-down')}<span>Why money might not show in the game</span></summary>${limits}</details>`
-        : `<section class="mx-primary">${bank ? card(bank) : early()}</section>
+        : `${moneyHero}
+          <section class="mx-primary">${bank ? card(bank) : early()}</section>
           ${restCount ? `<details class="mx-fold mx-more" data-keep="mgMoreMoney" ${S.keep['mgMoreMoney'] ? 'open' : ''}><summary>${ic('chevron-down')}<span>More places money is kept</span><em class="mx-count">${restCount}</em></summary>
             <div class="mg3-cards">${rest.map(card).join('')}${missingCash.map(noCashNote).join('')}</div></details>` : ''}
           <details class="mx-fold mx-learn" data-keep="mgWhyMoney" ${S.keep['mgWhyMoney'] ? 'open' : ''}><summary>${ic('chevron-down')}<span>Why money might not show in the game</span></summary>${limits}</details>`}</div>`;
@@ -13604,16 +13605,16 @@
   // S.wd.who. The old places (Barber & salon's Character looks and its card, Tools & hair's model swap, the new
   // Wardrobe's sheet, Find a feature, Help, the Experimental options list) lead here (nsOpen).
   const NS_PAGE = 48;
-  const NS_FILTERS = [['all', 'All'], ['proven', 'Proven on console'], ['players', 'Confirmed by players'], ['body', 'With a body'], ['old', 'Older people']];
+  const NS_FILTERS = [['all', 'All'], ['proven', 'Proven on console'], ['players', 'Confirmed by players'], ['reported', 'Reported once'], ['body', 'With a body'], ['old', 'Older people']];
   // 1.65.0 (kerosene-165): a character the player added ("Add a character (Kerosene)", p.custom) is shown
   // first, in its own group, above the catalogue; it matches the All filter and a search like any other look
   // 1.70.0 (npcplaces): and where the person is from (W.nsP, a row of its own), with any of the filters above
   const nsMatch = (p, f, place = 'all') => p.custom ? f === 'all' && place === 'all' : (place === 'all' || clGroup(p) === place)
-    && (f === 'all' || (f === 'proven' ? clProven(p) : f === 'players' ? clPlayers(p) : f === 'old' ? NPL.old(p) : clBody(p)));
+    && (f === 'all' || (f === 'proven' ? clProven(p) : f === 'players' ? clPlayers(p) : f === 'reported' ? clReported(p) : f === 'old' ? NPL.old(p) : clBody(p)));
   // the groups in the list: the player's added characters first, then proven looks, the ones players confirmed, then each
   // place (1.70.0), the people with a body of their own first in it
-  const nsGroup = p => (p.custom ? 'added' : clProven(p) ? 'proven' : clPlayers(p) ? 'players' : clGroup(p));
-  const NS_RANK = {added: -3, proven: -2, players: -1};
+  const nsGroup = p => (p.custom ? 'added' : clProven(p) ? 'proven' : clPlayers(p) ? 'players' : clReported(p) ? 'reported' : clGroup(p));
+  const NS_RANK = {added: -4, proven: -3, players: -2, reported: -1};
   const nsRank = p => { const g = nsGroup(p); return NS_RANK[g] ?? NPL.rank(g); };
   const nsSort = list => [...list].sort((a, b) => nsRank(a) - nsRank(b) || (nsRank(a) < 0 ? 0 : !!b.fullBody - !!a.fullBody)
     || String(a.name).localeCompare(String(b.name), 'en', {sensitivity: 'base'}));
@@ -13736,7 +13737,7 @@
     const tools = `<div class="ns-tools"><div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="${esc(T('Search characters, like “Nicole” or “police”'))}" aria-label="${esc(T('Search characters'))}" value="${esc(q)}" data-ns-q data-who="${who}" autocomplete="off" spellcheck="false"></span></div>
         <div class="wd-mode-bar ns-filters" role="group" aria-label="${esc(T('Which characters'))}">${NS_FILTERS.map(chip).join('')}</div>
         <div class="ns-place"><span class="ns-place-l" id="ns-place-l">${esc('Where they are from')}</span><div class="wd-mode-bar ns-filters" role="group" aria-labelledby="ns-place-l">${[['all', 'Everywhere'], ...CL_GROUPS].map(chipP).join('')}</div></div></div>`;
-    const heads = {added: 'Added by you', proven: 'Proven on console', players: 'Confirmed by players'};
+    const heads = {added: 'Added by you', proven: 'Proven on console', players: 'Confirmed by players', reported: 'Reported once (unconfirmed)'};
     let html = '', open = '';
     for (const p of page) {
       const g = on2.includes(p) ? 'picked' : nsGroup(p);
@@ -33837,6 +33838,7 @@
     ['Add a car', [W_EDIT, W_GA], 'add car vehicle new spawn bike pulsebike rocket bike', {tab: 'garage', ga: 'add'}],
     ['Import a shared car', [W_EDIT, W_GA, 'Share & import'], 'share code paste sgv sgv2 sgv1 car vehicle friend import file sgvehicle', {tab: 'garage', ga: 'share', find: 'Import a shared car'}],
     ['Duplicate a car', [W_EDIT, W_GA, 'Your garages'], 'duplicate dupe copy clone second same car twice another one like it two of the same vehicle', {tab: 'garage', ga: 'mine', find: 'Share'}, 'Press Share on the car, then Duplicate, and pick a free spot.'],
+    ['Share a whole build', [W_EDIT, W_GA, 'Share & import'], 'profile sgprofile bundle outfit outfits vehicles together whole build export download', {tab: 'garage', ga: 'share', find: 'Share a whole build'}],
     ['Fire truck', [W_EDIT, W_GA, 'Share & import'], 'fire truck firetruck tanker benson fire department ready made car', {tab: 'garage', ga: 'share', find: 'Ready-made cars'}],
     ['Police & emergency', [W_EDIT, W_GA], 'police cop vcpd sheriff fire ems ambulance lights light bar lightbar siren unmarked police spec montagne riot', {tab: 'garage', ga: 'police'}],
     ['Edition & Special', [W_EDIT, W_GA], 'edition standout special planes helicopters tank rhino lazer turret armed gun truck caracara pulsebike rocket bike jet fuel refuel', {tab: 'garage', ga: 'special'}],
@@ -33898,6 +33900,7 @@
     ['More map controls and how to use the map', [W_EDIT, 'Teleport'], 'teleport map view 2d 3d detailed top-down legend keyboard heights', {tab: 'teleport', open: 'tpMore', find: 'More map controls and how to use the map'}],
     ['All stats', [W_EDIT], 'every stat raw stats search', {tab: 'all'}],
     ['Save data', [W_EDIT], 'json raw save data inspect read-only', {tab: 'data'}],
+    ['Compare with another save', [W_EDIT, 'Save data'], 'compare diff difference what changed two saves before after side by side', {tab: 'data', find: 'Compare with another save'}],
     ['Stuck story missions', [W_EDIT, W_COMP], 'stuck story mission wardrobe empty wont load only exit get changed change clothes chapter 5 bird in the hand giorgio penthouse training gear up gun shop nothing to buy', {tab: 'completion', open: 'compStoryBlock', find: 'Stuck story missions'}],
     ['Missions', [W_EDIT], 'story missions chapters chapter progress mission list done not played next up story percentage load menu', {tab: 'missions'}],
     ['Trophies', [W_EDIT], 'trophy trophies platinum awards', {tab: 'trophies'}],
@@ -37355,6 +37358,8 @@
     if (a === 'sd-home') { S.sd[S.slot].cur = null; S.sd[S.slot].node = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'sd-open') { sdOpen(S.slot, b.dataset.section, JSON.parse(b.dataset.path), b.dataset.label, false); return; }
     if (a === 'sd-more') { const c = S.sd[S.slot].cur; sdOpen(S.slot, c.section, c.path, null, true); return; }
+    if (a === 'sd-diff-go') { sdDiffGo(S.slot); return; }
+    if (a === 'sd-diff-clear') { const sd = S.sd[S.slot]; if (sd) sd.diff = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'mb-open') { mbOpen(); return; }
     if (a === 'nw-open') { nw3Set(true); nw3Open(); return; }     // the new Wardrobe's studio
     if (a === 'nw-classic') { nw3Set(false); wdRender(true); $('.wds-classic')?.scrollIntoView({block: 'nearest'}); $('[data-act="nw-open"]')?.focus({preventScroll: true}); return; }

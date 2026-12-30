@@ -109,7 +109,7 @@ In detail:
   uploaded file, from a new "Transfer / Re-Region" dialog on the Edit step's Save edits bar (`ui/app.js`). The tool
   only checks the source save is a well-formed JSAV (its inventory and stats sections are present,
   `savetransfer.summarize_jsav`) and writes it in whole, so the slot's own Account ID, Region Title ID and 96-byte
-  Keystone — which this fork, unlike Vice-Custom, never reads out of the source at all — stay exactly what they
+  Keystone (which this fork, unlike Vice-Custom, never reads out of the source at all) stay exactly what they
   were before, and the result keeps loading on this PS5 or Xbox. The port differs from Vice-Custom's own code in a
   few places this fork's own modules don't share with theirs: there is no `hexview.py` here, so the JSAV check is
   new (`summarize_jsav`); `xboxsave.decode` here needs the player's own Xbox/PC save keys, threaded through
@@ -126,8 +126,8 @@ In detail:
   story-flow step from finished to active, adds the next mission's starting flow commands, records Protective
   Custody as a finished completion record, adds its social-feed tag and Discovery entry, and raises the two
   story-progress stats the way the game's own completion write would. Every section is read back and checked before
-  anything is written, and a save in any other shape — any other outcome of the mission, a hand-off stopped partway
-  through, or a save already past this point — simply isn't offered the fix, never guessed at
+  anything is written, and a save in any other shape (any other outcome of the mission, a hand-off stopped partway
+  through, or a save already past this point) simply isn't offered the fix, never guessed at
   (`storyfixes.FIXES`-style `read_fix(s)`/`apply(b)`, matching `moseslist.py` and `wymancars.py`'s own entry points
   rather than Vice-Custom's `preview`/`apply`, so it plugs into the existing dispatcher). Gated behind the
   Completion tab's Experimental switch. Experimental and not yet tested on a PS5 or Xbox: only this one traced path

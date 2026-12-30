@@ -266,11 +266,12 @@ class Page(unittest.TestCase):
     def test_filters_and_counts(self):
         lucia = [p for p in self.read['presets']['lucia'] if p['id'] != 'own']
         c = self.r['chips']
-        self.assertEqual(list(c), ['all', 'proven', 'players', 'body', 'old'])
-        self.assertEqual([v[0] for v in c.values()], ['All', 'Proven on console', 'Confirmed by players', 'With a body', 'Older people'])
+        self.assertEqual(list(c), ['all', 'proven', 'players', 'reported', 'body', 'old'])
+        self.assertEqual([v[0] for v in c.values()], ['All', 'Proven on console', 'Confirmed by players', 'Reported once', 'With a body', 'Older people'])
         self.assertEqual(c['all'][1], len(lucia))
         self.assertEqual(c['proven'][1], 4)
         self.assertEqual(c['players'][1], 2)
+        self.assertEqual(c['reported'][1], 1)
         rows = re.findall(r'data-act="ns-p" data-p="([a-z]+)"[^>]*><span>([^<]+)</span><span class="n" data-no-i18n>([\d,]+)<', self.r['on'])
         n = {k: int(v.replace(',', '')) for k, _, v in rows}         # 1.70.0: where they are from, every look in one place
         self.assertEqual(rows[0][1], 'Everywhere')
