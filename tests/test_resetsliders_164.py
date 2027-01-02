@@ -27,7 +27,7 @@ import nodescript             # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-LANGS = ('ar', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
+LANGS = ('ar', 'cs', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
 BY = {s['name']: s for s in L.SLIDERS}
 
 
@@ -234,8 +234,8 @@ const A = ctx.api, out = {}, s = {file: 'f', applied: null};
         self.assertEqual(r['staged'], {'lucia': {'resetShape': True}})
         self.assertEqual(r['edit'], {'lucia': {'resetShape': True}})
         self.assertEqual(r['bs'], 1)
-        self.assertEqual(r['review'], [{'label': 'Lucia: Reset to default', 'plain': 'Experimental, tested on PS5 by players'}])
-        self.assertEqual(r['sent'], {'label': 'Lucia: Reset to default', 'value': 'Experimental, tested on PS5 by players'})
+        self.assertEqual(r['review'], [{'label': 'Lucia: Reset to default', 'plain': 'Experimental, tested on PS5 and Xbox by players'}])
+        self.assertEqual(r['sent'], {'label': 'Lucia: Reset to default', 'value': 'Experimental, tested on PS5 and Xbox by players'})
 
 
 if __name__ == '__main__':

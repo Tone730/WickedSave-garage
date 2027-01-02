@@ -79,6 +79,7 @@ const pmGarage = () => ({aabbccdd: {name: 'Banshee'}});
 const MM_CATS = [], PM_PRESETS = [], MM_CAT_OF = {}, pmPresetOn = () => false, MMT = {tab: 'quick'};
 const mmGlPresets = () => [], pmGlPresets = () => [], pmPresetById = () => null, mmX = () => EXP, MM_X_OFF = 'Turn on Experimental.', mmSaved = () => [], pmOwnWords = () => new Set();
 const mmKeep = () => {}, pmDropEmpty = () => {}, pmWrites = (f, c) => c.kind === 'car' && !!c.v.modEdit, pmPreset = () => {}, pmList = () => [];
+const stCarbonPaint = () => '', stLightM = () => null;      // 1.71.0: tests/test_carbonbody_171.py
 const GE_GROUPS = [['wheels', 'Wheels', ['rims']], ['front', 'Front and back', ['bumper_f', 'spoiler', 'grille']]];
 const GE_WHEEL_TYPES = [['street', 'Street'], ['race', 'Race']];
 const ga3Problem = (w, f = '') => `<div class="ga3-problem"><p>${w}</p>${f ? `<p>How to fix it: ${f}</p>` : ''}</div>`, sign = k => `<svg data-sign="${k}"></svg>`;
@@ -90,7 +91,7 @@ const geDonorOf = () => '';
 const geFinishUi = (file, c, st) => c.kind === 'car' ? `<h4 class="st-gh">Paint finish</h4><button type="button" class="st-chip" data-act="ge-finish" data-item="0000f001">Flip</button>` : '';
 const gePaintNote = () => '';
 // the Mod shop's own sections: Force any part and Parts from other cars, as the page has them
-eval(take('  function geForceCtl(file, car, live) {', "  // EXPCODES' FORK: Merge Cars, the Garage tab beside"));
+eval(take('  function geForceCtl(file, car) {', "  // EXPCODES' FORK: Merge Cars, the Garage tab beside"));
 const gePsSection = (s, c) => `<section class="ge-sec ge-ps"><button type="button" class="btn small" data-act="ge-ps-open">Show parts from other cars</button></section>`;
 eval(take("  // ---- EXPCODES' FORK: CAR EDITOR STUDIO", '  function geEditor(s, plan) {') + take('  function geAct(b) {', '  function geKey(e) {') + `
   const s = {file: 'f'};
@@ -193,7 +194,13 @@ eval(take("  // ---- EXPCODES' FORK: CAR EDITOR STUDIO", '  function geEditor(s,
   EXP = false; stAct({dataset: {act: 'st-car', car: 'v:00000001'}});
   ST.cat = 'car'; h = stEditor(s, {});
   assert.match(h, /<input type="checkbox" role="switch" data-ga-exp>/);
-  assert.match(h, /data-act="ge-force"[^>]*disabled/);
+  // 1.71.0 (advansa3 on Discord: "that box never ticks when I press it"): Force asks for Experimental once, then ticks
+  assert.match(h, /data-act="ge-force"/); assert.doesNotMatch(h, /data-act="ge-force"[^>]*disabled/);
+  let asked = 0, say = false; globalThis.mmXAsk = () => { asked++; if (say) EXP = true; return say; };
+  geAct({dataset: {act: 'ge-force'}, checked: true}); assert.equal(asked, 1); assert.deepEqual(draft.modsForce, {});
+  say = true; geAct({dataset: {act: 'ge-force'}, checked: true}); assert.equal(asked, 2); assert.equal(draft.modsForce['00000001'], true);
+  geAct({dataset: {act: 'ge-force'}, checked: false}); assert.equal(asked, 2); assert.deepEqual(draft.modsForce, {});
+  EXP = false; h = stEditor(s, {});
   ST.slot = 'bumper_f'; h = stEditor(s, {}); assert.match(h, /data-p="0000000b" disabled/); ST.slot = '';
 
   // the way out: Done goes back to Your garages; to the car's trunk, the Trunks tab
@@ -243,7 +250,7 @@ class StudioMergeWiring(unittest.TestCase):
     def test_same_write_paths(self):
         studio = self.app[self.app.index("  // ---- EXPCODES' FORK: CAR EDITOR STUDIO"):self.app.index('  function geEditor(s, plan) {')]
         # the Mod shop's own controls, by the code they always used
-        for needle in ('geForceCtl(s.file, car, canWrite && expOn)', 'gePsSection(s, car, geSlots(s.file, car.model))',
+        for needle in ('geForceCtl(s.file, car)', 'gePsSection(s, car, geSlots(s.file, car.model))',
                        "gaPlateCtl(s.file, pv, 'st-car')", 'data-act="ga-plate-reset"', 'gaSirenCtl(s.file, null, car.key, car.a)',
                        'data-ge-sel="wt" data-ge-wt-slot=', 'data-ge-sel="cfg"', "gpSirenOpts(vw, 'ge', GE.busy)",
                        'data-act="ge-spin"', 'data-act="ge-lights"', 'data-act="ge-tint"', 'data-act="ge-paint"', 'data-act="ge-reset"',
@@ -280,10 +287,10 @@ class StudioMergeWiring(unittest.TestCase):
         self.assertIn('@media (max-width: 700px)', body)
 
     def test_strings_in_all_thirteen_languages(self):
-        consts = dict(re.findall(r"const (ST_EXP_FIX|ST_LEAD) = '((?:[^'\\]|\\.)*)'", self.app))
-        new = [consts['ST_EXP_FIX'], consts['ST_LEAD'], 'Opens the Trunks tab',
+        consts = dict(re.findall(r"const (ST_LEAD) = '((?:[^'\\]|\\.)*)'", self.app))
+        new = [consts['ST_LEAD'], 'Opens the Trunks tab',
                'Put parts from any GTA VI vehicle on your car and see it in 3D first. The car’s own parts, its plate and Force are in the Car Editor Studio.',
-               'Select Change this car to change a parked car’s plate or add Turbo, Transmission and Nitrous, tested on a PS5. A plate takes up to 3 letters or numbers on each side of the state emblem. New body parts and liveries are in the Car Editor Studio.',
+               'Press Change this car for its plate, Turbo, Transmission and Nitrous. For paint, body parts and liveries, press Colour and parts there.',
                'Confirmed on a PS5. Engine stages, other transmission levels, KERS and visual parts are in the Car Editor Studio: experimental, not tested on a PS5.',
                'Turbo, transmission and nitrous can be added to parked cars under Your garages, tested on a PS5. In the Car Editor Studio, parked cars and cars you add here can also take engine stages, transmission levels and boost: experimental, not tested on a PS5.']
         for s in new:

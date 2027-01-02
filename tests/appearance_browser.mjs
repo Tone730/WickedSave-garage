@@ -51,6 +51,8 @@ async function newPage({ theme, size, cv, lang, width = 1280, height = 900, sche
   const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', colorScheme: scheme });
   await ctx.addInitScript(([k, v]) => { for (let i = 0; i < k.length; i++) if (v[i] != null) localStorage.setItem(k[i], v[i]); },
     [[TKEY, SKEY, CVKEY, LKEY], raw || [theme, size, cv, lang]]);
+  // VIP's window (1.71.0) has been seen in this version already, so it doesn't come up over the page
+  if (synthetic) await ctx.addInitScript(() => { if (!localStorage.getItem('save-garage-support')) localStorage.setItem('save-garage-support', JSON.stringify({ vipAsked: Date.now() })); });
   if (synthetic) await ctx.route('**/api/state', r => r.fulfill({ json: STATE }));
   const pg = await ctx.newPage();
   watch(pg);
@@ -250,7 +252,7 @@ out.defaultIdentical = { start: await pixelsSame(false, 1280), edit: await pixel
   kb.announced = await pg.evaluate(() => document.getElementById('ap-status').textContent);
   const where = () => pg.evaluate(() => { const a = document.activeElement; return a.type === 'radio' ? a.name + ':' + a.value : a.id; });
   const order = [];
-  for (let i = 0; i < 5; i++) { await pg.keyboard.press('Tab'); order.push(await where()); }
+  for (let i = 0; i < 6; i++) { await pg.keyboard.press('Tab'); order.push(await where()); }
   kb.tabOrder = order;
   await pg.keyboard.press('Shift+Tab'); kb.shiftTab = await where();
   await pg.keyboard.press('Shift+Tab'); kb.shiftTab2 = await where();
@@ -272,6 +274,28 @@ out.defaultIdentical = { start: await pixelsSame(false, 1280), edit: await pixel
   kb.resetAnnounced = await pg.evaluate(() => document.getElementById('ap-status').textContent);
   await pg.keyboard.press('Escape');
   out.keyboard = kb;
+  await ctx.close();
+}
+
+// Wardrobe handles / itself. The page shortcut must not open Find a feature over it.
+{
+  const { ctx, pg } = await newPage({ synthetic: true });
+  await open(pg);
+  await pg.locator('#ap-pill').press('/');
+  const globalFind = await pg.locator('#find-q:focus').count();
+  await pg.keyboard.press('Escape');
+  await pg.evaluate(async () => {
+    const root = document.createElement('div');
+    root.className = 'wds';
+    root.innerHTML = '<div class="wdx-root"></div>';
+    document.body.append(root);
+    localStorage.setItem('sg-wdx-prefs', JSON.stringify({ quick: true }));
+    const wardrobe = await import('./wardrobe/index.js');
+    await wardrobe.mount(root.firstElementChild, { studio: true, demo: true, who: () => 'lucia' });
+  });
+  await pg.locator('[data-wdx-view="grid"]').press('/');
+  out.wardrobeShortcut = { globalFind, clothes: await pg.locator('[data-wdx-q]:focus').count(),
+    dialog: await pg.locator('#find-dialog[open]').count() };
   await ctx.close();
 }
 
@@ -483,6 +507,37 @@ for (const [width, size] of [[238, '100'], [268, '150'], [116, '200'], [500, '10
   }
 }
 
+// In List view the heart's enlarged click target used to cover the whole garment.
+out.wardrobeList = [];
+for (const hasTouch of [false, true]) {
+  const ctx = await browser.newContext({ hasTouch, reducedMotion: 'reduce' });
+  const pg = await ctx.newPage();
+  watch(pg);
+  await pg.goto(FIXTURE);
+  await pg.addStyleTag({ url: new URL('../../ui/wardrobe/browse.css', FIXTURE).href });
+  await pg.evaluate(async () => {
+    const browse = await import('../../ui/wardrobe/browse.js');
+    const { create } = await import('../../ui/wardrobe/bus.js');
+    const bus = create(), colours = ['00000001', '00000002'];
+    const tops = colours.map(id => ({ id, colours, model: 'shirt', name: 'Shirt', cat: 'tops', fits: 'own' }));
+    const data = { item: id => tops.find(t => t.id === id), query: p => browse.localQuery(tops, p) };
+    window.actions = [];
+    for (const action of ['item:try', 'item:fav']) bus.on(action, () => window.actions.push(action));
+    document.body.innerHTML = '<div class="wdx" style="width: 360px; height: 660px"></div>';
+    browse.create({ bus, data }).mount(document.querySelector('.wdx'));
+    await document.fonts.ready;
+  });
+  await pg.locator('[data-wdx-view="list"]').click();
+  // Click at the visible centres. A programmatic click would bypass the overlapping target.
+  const colour = hasTouch ? '[data-wdx-sw-next]' : '[data-wdx-sw="00000002"]';
+  for (const sel of ['.wdx-tile-name', '.wdx-tile-pic', colour, '[data-wdx-fav]']) {
+    const box = await pg.locator(sel).boundingBox();
+    await pg.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+  out.wardrobeList.push({ hasTouch, actions: await pg.evaluate(() => window.actions) });
+  await ctx.close();
+}
+
 // A second mission warning becomes a disclosure inside the Wardrobe's bulk controls.
 out.wardrobeWarnings = [];
 for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
@@ -526,6 +581,28 @@ for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
   await ctx.close();
 }
 
+// The Grid heart and its extra hit area must leave the middle of the picture for Try on.
+out.wardrobeGrid = [];
+for (const [width, size, dir] of [[112, '100', 'ltr'], [126, '150', 'ltr'], [92, '200', 'rtl']]) {
+  const { ctx, pg } = await newPage({ size });
+  await pg.goto(FIXTURE);
+  for (const sheet of ['browse', 'studio'])
+    await pg.addStyleTag({ url: new URL(`../../ui/wardrobe/${sheet}.css`, FIXTURE).href });
+  const separate = await pg.evaluate(({ width, dir }) => {
+    document.body.innerHTML = `<div class="wds" dir="${dir}"><div class="wdx wdx-shell" data-wdx-studio="true">
+      <div data-wdx-layout="grid"><div class="wdx-tile" style="width: ${width}px">
+        <button class="wdx-tile-b"><span class="wdx-tile-pic"></span></button>
+        <button class="wdx-tile-fav wdx-is-on" aria-label="Favourite"></button>
+      </div></div></div></div>`;
+    return ['.wdx-tile-pic', '.wdx-tile-fav'].every(sel => {
+      const el = document.querySelector(sel), r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === el.closest('button');
+    });
+  }, { width, dir });
+  out.wardrobeGrid.push({ width, size, dir, separate });
+  await ctx.close();
+}
+
 // ------------------------------------------------------------------ 12. switching back and forth
 {
   const { ctx, pg } = await newPage({ synthetic: true });
@@ -546,6 +623,42 @@ for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
   for (let i = 0; i < 12; i++) { await pg.click('#ap-pill'); opened.push(await pg.locator('#ap-dialog[open]').count()); await pg.keyboard.press('Escape'); }
   await pg.waitForFunction(() => !document.querySelector('#ap-dialog'), null, { timeout: 3000 }).catch(() => {});   // the close event ends it
   out.dialogs = { opened, left: await pg.locator('#ap-dialog').count() };
+  await ctx.close();
+}
+
+// The Wardrobe controls share the title row on desktop until they run into its buttons or labels.
+{
+  const { ctx, pg } = await newPage({ width: 1440, size: '150' });
+  await pg.goto(FIXTURE);
+  await pg.addStyleTag({ url: new URL('../../ui/redesign/wardrobe.css', FIXTURE).href });
+  await pg.evaluate(async () => {
+    document.body.innerHTML = `<div class="wds"><header class="wds-top"><button class="wds-x">×</button>
+      <h2>Wardrobe</h2><p class="wds-save">Evening at the marina</p><button class="wds-done">Done</button>
+      </header><div class="wdx-root"></div></div>`;
+    localStorage.setItem('sg-wdx-prefs', JSON.stringify({ quick: true }));
+    const wardrobe = await import('../../ui/wardrobe/index.js');
+    await wardrobe.mount(document.querySelector('.wdx-root'), { studio: true, demo: true, who: () => 'lucia' });
+    await document.fonts.ready;
+  });
+  out.wardrobeBar = [];
+  for (const [width, size, dir] of [[1440, '150', 'ltr'], [1440, '150', 'rtl'], [1280, '200', 'rtl'], [1920, '100', 'ltr']]) {
+    await pg.setViewportSize({ width, height: 900 });
+    await pg.evaluate(([size, dir]) => {
+      document.documentElement.dir = dir;
+      window.SGAppearance.chooseSize(size);
+    }, [size, dir]);
+    await settle(pg);
+    out.wardrobeBar.push(await pg.evaluate(() => {
+      const bar = document.querySelector('.wdx-bar').getBoundingClientRect();
+      const labels = [...document.querySelectorAll('.wds-top > *')].map(e => e.getBoundingClientRect());
+      const overlap = labels.some(r => r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top);
+      const reachable = ['.wds-done', '.wdx-more-b'].every(sel => {
+        const el = document.querySelector(sel), r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+      return { overlap, reachable, below: bar.top >= labels[0].bottom };
+    }));
+  }
   await ctx.close();
 }
 
@@ -586,6 +699,52 @@ for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
   await ctx.close();
 }
 
+// In Quick mode Browse takes the place of the 3D view. Copy code and Share must still fit beside it.
+{
+  const { ctx, pg } = await newPage({ width: 1280, size: '200' });
+  await pg.goto(FIXTURE);
+  await pg.addStyleTag({ url: new URL('../../ui/redesign/wardrobe.css', FIXTURE).href });
+  const studio = await pg.evaluateHandle(async () => {
+    document.body.innerHTML = '<div class="wds"><div class="wdx-root"></div></div>';
+    localStorage.setItem('sg-wdx-prefs', JSON.stringify({ quick: true }));
+    const wardrobe = await import('../../ui/wardrobe/index.js');
+    const { ctx } = await wardrobe.mount(document.querySelector('.wdx-root'), { studio: true, demo: true, who: () => 'lucia' });
+    await document.fonts.ready;
+    return ctx;
+  });
+  out.quickPanels = [];
+  for (const [width, size, dir] of [[1280, '200', 'ltr'], [1024, '200', 'rtl'], [1440, '100', 'ltr']]) {
+    await pg.setViewportSize({ width, height: 900 });
+    await pg.evaluate(([size, dir]) => {
+      document.documentElement.dir = dir;
+      SGAppearance.chooseSize(size);
+    }, [size, dir]);
+    await settle(pg);
+    out.quickPanels.push(await pg.evaluate(studio => {
+      studio.bus.emit('toast', { text: 'Outfit changed.', undo: true });
+      const side = document.querySelector('.wdx-side').getBoundingClientRect();
+      const foot = document.querySelector('.wdx-foot').getBoundingClientRect();
+      const tabs = document.querySelector('.wdx-side-tabs').getBoundingClientRect();
+      const reachable = ['[data-wdx-keep="code"]', '.wdx-keep [data-wdx-share]', '[data-wdx-snack-undo]'].every(sel => {
+        const el = document.querySelector(sel), r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+      // The virtual rows need a scrollable viewport even when the categories move above them.
+      const list = document.querySelector('.wdx-br-scroll');
+      const cats = document.querySelector('.wdx-br-cats'), chip = cats.querySelector('.wdx-br-chip');
+      while (cats.children.length < 11) cats.append(chip.cloneNode(true));      // as many categories as a real save has
+      const listTop = Math.round(list.getBoundingClientRect().top);      // before the list itself is scrolled
+      const catRows = new Set([...cats.querySelectorAll('.wdx-br-chip')].map(c => c.offsetTop)).size;
+      list.querySelector('.wdx-br-space').style.minBlockSize = '5000px';
+      list.scrollTop = list.scrollHeight;
+      return { width: innerWidth, fits: foot.left >= 0 && foot.right <= innerWidth,
+        tabsFit: tabs.left >= side.left && tabs.right <= side.right, reachable, scrolls: list.scrollTop > 0,
+        listTop, height: innerHeight, catRows, stacked: getComputedStyle(document.querySelector('.wdx-br-body')).display === 'block' };
+    }, studio));
+  }
+  await ctx.close();
+}
+
 // Compact editor sections: the current tab stays in reach and the arrows can still reach the others.
 {
   const { ctx, pg } = await newPage({ synthetic: true, width: 1024, height: 768, size: '150' });
@@ -614,7 +773,9 @@ for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
     result.picked = await tabs.count();
     // In a short window the last tab is below the fold. Picking it should bring it back into view.
     await pg.setViewportSize({ width: 640, height: 480 });
+    // 1.71.0: All stats and Save data stand after Fix a problem, and both ask the server for this made-up save.
     await pg.keyboard.press('End');
+    for (let i = 0; i < 2; i++) await pg.keyboard.press('ArrowLeft');
     await pg.keyboard.press('Enter');
     result.returned = await nav.locator('#tab-fix').evaluate(reachable);
     await toggle.focus();
@@ -624,13 +785,14 @@ for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
     result.wide = await tabs.count();
     result.button = await toggle.isVisible();
     await nav.locator('#tab-money').press('Enter');
-    // Narrow alone must not hide sections on a phone. A very short window can still fold them.
+    // A phone folds them behind the Sections button (1.71.0), and so does a very short window.
     await pg.setViewportSize({ width: 390, height: 844 });
     await pg.evaluate(() => SGAppearance.chooseSize('100'));
     await settle(pg);
     result.phone = await tabs.count();
     result.phoneButton = await toggle.isVisible();
     await nav.locator('#tab-money').press('End');
+    for (let i = 0; i < 2; i++) await pg.keyboard.press('ArrowLeft');
     await pg.setViewportSize({ width: 844, height: 390 });
     await settle(pg);
     result.rotated = await nav.locator('#tab-fix').evaluate(el => el === document.activeElement && el.offsetWidth > 0);
@@ -674,6 +836,35 @@ for (const [width, size] of [[320, '100'], [390, '150'], [1280, '100']]) {
     result.review = await bar.locator('.review').isVisible();
     result.canFoldReview = await toggle.count();
   }
+  await ctx.close();
+}
+
+// Clearing a Wardrobe search before its delay expires must also clear the filter.
+{
+  const { ctx, pg } = await newPage();
+  await pg.goto(FIXTURE);
+  out.wardrobeSearch = await pg.evaluate(async () => {
+    const browse = await import('../../ui/wardrobe/browse.js');
+    const { create } = await import('../../ui/wardrobe/store.js');
+    const store = create();
+    const root = document.createElement('div');
+    document.body.append(root);
+    browse.create({ store }).mount(root);
+    const q = root.querySelector('[data-wdx-q]');
+    const searches = {};
+    for (const action of ['type', 'escape', 'clear', 'reset']) {
+      // Type and clear in the same task so the search cannot run between the two events.
+      q.focus();
+      q.value = 'jacket';
+      q.dispatchEvent(new Event('input', { bubbles: true }));
+      if (action === 'escape') q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      if (action === 'clear') root.querySelector('[data-wdx-qclear]').click();
+      if (action === 'reset') root.querySelector('[data-wdx-empty] [data-wdx-reset]').click();
+      await new Promise(resolve => setTimeout(resolve, 200));
+      searches[action] = [q.value, store.get().browse.q];
+    }
+    return searches;
+  });
   await ctx.close();
 }
 

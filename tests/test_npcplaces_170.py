@@ -41,7 +41,7 @@ class Places(unittest.TestCase):
         self.assertEqual([k for k, _, _ in self.r['counts']], [k for k in keys if k in set(self.r['of'])])   # their order
 
     def test_people_are_where_players_look_for_them(self):
-        want = {'strip': ('Dancer Nine1Nine (F, young)', 'Dancer Nine1Nine Cuban (F, young) #3', 'Plum', 'Serena', 'JOH Hostess (look 4)',
+        want = {'strip': ('Dancer Nine1Nine (F, young)', 'Dancer Nine1Nine Cuban (F, young) #3', 'Plum', 'Serena', 'Jesenia', 'Odalys', 'Riley', 'JOH Hostess (look 4)',
                           'Strip Club Dancers PG (F)', 'Lucky the Dancer', 'Delights Bouncer', 'Bartender Nine1Nine (F, young)'),
                 'story': ('Mandy', 'Vicki', 'Roxy Rashad (look 1)', 'Frankie Delight', 'Kordell'),
                 'night': ('Bouncer High (M)', 'Promoter Girl (look 2)', 'Tourist Nightlife (F)', 'Party guest, Headliners (look 21)'),
@@ -90,11 +90,19 @@ class Places(unittest.TestCase):
         self.assertLess(html.index('src="npcplaces.js"'), html.index('src="app.js"'))
         self.assertIn('SGNpcPlaces', (ROOT / 'ui' / 'wardrobe' / 'index.js').read_text(encoding='utf-8'))
 
+    def test_place_and_skin_tone_are_one_folded_row(self):
+        """1.71.0: open, their chips pushed the first face a screen further down. The row says what is picked."""
+        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        i = app.index('<details class="wd3-fold ns-parts ns-narrow" data-keep="nsNarrow"')
+        fold = app[i:app.index('</details>', i)]
+        for part in ("esc('Filter by place and skin tone')", 'esc(narrow)', "esc('Where they are from')", '${tones}'):
+            self.assertIn(part, fold)
+
     def test_labels_are_translated(self):
         for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
             t = json.loads(f.read_text(encoding='utf-8'))
             t = t.get('strings', t)
-            for label in [x[1] for x in self.r['places']] + ['Where they are from', 'Everywhere']:
+            for label in [x[1] for x in self.r['places']] + ['Where they are from', 'Everywhere', 'Filter by place and skin tone']:
                 self.assertTrue(t.get(label), (f.name, label))
 
 

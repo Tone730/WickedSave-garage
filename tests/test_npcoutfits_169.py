@@ -15,6 +15,7 @@ import charlooksadd as A
 import charlookshash as H
 import featurelib as fl
 import npcoutfits as N
+import savedit
 
 JS = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text('utf-8')
 SAVE = pathlib.Path('/home/helm/projects/gta-6-save/saves/SARC0000 (3)')     # leggings, socks, bra and shoes on
@@ -43,7 +44,7 @@ class Outfits(unittest.TestCase):
         for (who, _), p in L.PRESETS.items():
             for o in N.of(p):
                 es = H.entries(who, o['custom'])                              # refuses a clash, a wrong part, a bad state
-                self.assertTrue(all(e['kit'] in L.CUSTOM_CACHE for e in es), p['id'])
+                self.assertTrue(all(N.drawn(who, e['kit']) for e in es), p['id'])
                 self.assertTrue(any(N.area(e) in N.CLOTHES for e in es), p['id'])
                 n += 1
         self.assertGreater(n, 900)
@@ -92,9 +93,24 @@ class OnASaveInOrdinaryClothes(unittest.TestCase):
         return [k for k, _ in L.worn_state(fl.Save(b).text(L.LOOKS), 'lucia')['kits'][1]]
 
     def back(self, out, custom):
-        r = {k: v for k, v in self.own.items() if k in ('records', 'size', 'worn', 'barber', 'whole') and v is not None}
-        r['hashes'] = [[e['hash'], 'piece', e['slot']] for e in custom]
+        r = {k: v for k, v in self.own.items() if k in ('records', 'size', 'worn', 'barber', 'barberColour', 'whole') and v is not None}
+        r['hashes'] = [[e['hash'], 'piece', e.get('slot') or H.piece_slot(e['hash'], None)] for e in custom]
         return L.apply(out, {'experimental': True, 'lucia': {'restore': r}})[0]
+
+    def test_mandys_second_pipeworks_outfit(self):
+        # 1.71.0 (GitHub #930): the tied top and denim shorts she wears at the door; the shorts are a shop garment, which
+        # the game draws without Save Garage's drawing data
+        o = next(o for o in N.of(MANDY) if o['id'] == 'pipeworks2')
+        self.assertEqual((o['name'], o['by'], o['missing']), ('Pipeworks outfit, with shorts', 'ktnrg453', []))
+        self.assertEqual({e['hash'] for e in o['custom']}, {'00f906ae', 'daf6ac13', '191c995c', 'bcb9eef9', '4c8626cc', '9a933fc0', '2bef8f94'})
+        self.assertNotIn('daf6ac13', L.CUSTOM_CACHE)
+        self.assertTrue(N.drawn('lucia', 'daf6ac13'))
+        self.assertFalse(N.drawn('jason', 'daf6ac13'))
+        self.assertTrue(N.drawn('lucia', 'f7b47268'))                         # an NPC's own shorts: charlookscachem.py's data
+        for extra in ({}, {'bare': True}, {'bare': True, 'preset': 'mandy', 'parts': ['face', 'hair', 'body']}):
+            out, _ = L.apply(self.b, {'experimental': True, 'lucia': {'custom': o['custom'], **extra}})
+            self.assertTrue({e['hash'] for e in o['custom']} <= set(self.worn(out)))
+            self.assertEqual(self.back(out, o['custom']), self.b)
 
     def test_pipeworks_on_and_back_byte_for_byte(self):
         for extra in ({}, {'bare': True}, {'bare': True, 'preset': 'mandy', 'parts': ['face', 'hair', 'body']}):
@@ -165,7 +181,7 @@ class OnASaveInOrdinaryClothes(unittest.TestCase):
         # the clothes first and the look after them, which a PS5 drew (GitHub #636): the same pieces inside the 23
         # (1.70.0, npchair: the look's hair colour is one more, so its lashes go to the first zone and no clothes fall out)
         one, _ = L.apply(self.b, {'experimental': True, 'lucia': {'custom': o['custom'], 'bare': True}})
-        two, _ = L.apply(one, {'experimental': True, 'lucia': {'preset': 'bailey', 'parts': ['face', 'hair', 'body']}})
+        two, _ = savedit.apply(one, {'charLooks': {'experimental': True, 'lucia': {'preset': 'bailey', 'parts': ['face', 'hair', 'body']}}})
         n = L.CACHE_N
         self.assertEqual(set(ids[:n]), set(self.cached(two)[:n]))
         self.assertTrue({e['hash'] for e in o['custom']} <= set(self.cached(two)[:n]))

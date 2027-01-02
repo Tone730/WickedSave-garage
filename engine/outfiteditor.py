@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""The Custom Outfit Editor (Save Garage feature module, the Wardrobe and gear section's "Outfit editor" part,
+"""The Custom Outfit Editor (Save Garage feature module, the Clothes and outfits section's "Outfit editor" part,
 experimental): read what each character wears and holds in its 11 saved-outfit slots, and rewrite one or more of those
 slots with a chosen list of garments, a name label and the flag.
 
@@ -48,11 +48,11 @@ WHAT IS EDITABLE, AND WHAT COUNTS AS EVIDENCE
     is 'unknown_label'; any other hash is 'bad_label', never written. A record
     with garments must have a name (no game-written save shows one without); one without garments may (game-written saves
     hold such records, outfits.py), and no name and no garments is the empty record.
-  * The flag ($0xd690d968, meaning unknown: 0 mostly, 1 in two bundled outfits, 2-3 reported) may be non-zero only where the
-    slot already has that value or the whole record is an exact copy of a record this character has in the save or a
-    bundled outfit; otherwise 'unverified_flag', never written (the owner's game-written saves hold only 0, the bundled
-    outfits 0 and 1; 2 and 3 are reported from a contributor's saves). 0-999 (outfits.RECORD's range); anything else is
-    bad_request.
+  * The flag ($0xd690d968) of an "Outfit" is its number in the game's wardrobe less one (outfits.py, FORMAT): 0 to 30 is
+    accepted, and outfits.number() moves it to a free one when the character has that number already. Under any other name
+    its meaning isn't proven: non-zero only where the slot already has that value or the whole record is an exact copy of a
+    record this character has in the save or a bundled outfit; otherwise 'unverified_flag', never written. 0-999
+    (outfits.RECORD's range); anything else is bad_request.
   ALLOWING GARMENTS THE GAME HASN'T WRITTEN FOR THIS CHARACTER (1.51.0, per outfit, experimental)
   A slot's target may carry 'allowUnwritten': true (the page's "Allow garments the game hasn't written for this
   character (experimental)", asked for by a player who dresses Lucia in another character's clothes with a PC mod menu,
@@ -219,6 +219,7 @@ FEATURE = 'outfit_editor'
 SEC = O.SEC
 WHO = ('lucia', 'jason')
 GENERIC = 0xcbe62f7c                                            # the game's "Outfit": the name of an outfit a player saves
+MAX_NUMBER = 31                                                 # an "Outfit" has the numbers 0 to 30 here: one for every outfit slot and more
 BASE = equip.BASE
 WORN_RECORD = 0x9d26590d                                         # the outfit an NPC look is worn in (charlooks.WORN)
 # the most garments one record may hold (pull request #115: 32 refused another editor's 48 and 49 garment presets). In
@@ -357,6 +358,12 @@ _parsed = fl.TextMemo(json.loads, size=3)
 NPC_STATES = frozenset(int(e['state'], 16) for e in npcclothes.ENTRIES)
 
 
+# 1.71.0: The Hunt Necklace's own state. Outfit codes from players carry it (20f0b828 on Lucia, 84f74878 on Jason) and
+# the game's kit list writes the word four times; most likely the bomb collar players ask for. No console picture yet, so
+# the pair needs the slot's experimental switch (allowUnwritten)
+REPORTED_STATES = {'lucia': {(0x20f0b828, 0x5dca5b2e)}, 'jason': {(0x84f74878, 0x5dca5b2e)}}
+
+
 def _drawn_state(g, s):
     """Boyley1996 (local change): a state the garment's own drawing data lists (charlookshash.states_of) is one the
     game draws it in, so it isn't bad_state (the body piercings' versions, 809a989f). Read only (CUSTOM_CACHE), it
@@ -464,7 +471,7 @@ class _Evidence:
         like any other try-on piece the game hasn't given, not hard-refused."""
         if g in equip.HIDES.get(self.who, {}):          # never written (equip.HIDES)
             return ['hides_outfit']
-        if s not in self.known_states and not _drawn_state(g, s):
+        if s not in self.known_states and not _drawn_state(g, s) and (g, s) not in REPORTED_STATES[self.who]:
             return ['bad_state']
         if (g, s) in PS5_SEEN[self.who]:
             return []
@@ -938,7 +945,7 @@ def check(b, edit):
                 if label not in gamelabels.OWNER_LABELS:
                     raise _where(fl.FeatureError('bad_label'), who, si)
                 probs.append('unknown_label')
-            if flag and ev.recs[si][2] != flag and (tuple(kits), label, flag) not in ev.whole:
+            if flag and ev.recs[si][2] != flag and (tuple(kits), label, flag) not in ev.whole and not (label == GENERIC and flag < MAX_NUMBER):
                 raise _where(fl.FeatureError('unverified_flag'), who, si)
             res[_hex(si)] = probs
         out[who] = res

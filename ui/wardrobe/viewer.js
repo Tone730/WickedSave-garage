@@ -160,6 +160,18 @@ export function create(ctx = {}) {
     if (who === w && base && !paused && npcNow(w) !== npcWant) await setCharacter(w, {shape});
     return ok;
   }
+  // 1.71.0: the hair on the head in another colour: the one the Hairstyles panel shows (hairInk: {a, b}, null when it shows
+  // none), else the one picked on the Barber page (host.hairNow().ink), else the drawn NPC look's own (C.ink, from the
+  // assets' index). Every hair in the view shares it (H.hairTint)
+  const hairInk = {lucia: null, jason: null};
+  function inkHair(draw = false) {
+    if (!M?.H || !hairShared) return;
+    let x = hairInk[who];
+    if (!x) { try { x = host.hairNow?.(who)?.ink || null; } catch { x = null; } }
+    if (!x?.a) x = C?.ink || null;
+    if (M.H.hairTint(hairShared, x?.a || null, x?.b || null, x?.ra || null, x?.rb || null) && draw) redraw();
+  }
+  function tintHair(w, ink) { if (w !== 'lucia' && w !== 'jason') return; hairInk[w] = ink?.a ? {a: ink.a, b: ink.b || null} : null; if (w === who) inkHair(true); }
   function npcIndex() {
     const a = host.models3d?.()?.assets, b = typeof a?.base === 'string' ? a.base : '';
     if (!b || !M?.N) return Promise.resolve(null);
@@ -185,7 +197,7 @@ export function create(ctx = {}) {
     // 1.62.0 (wardroberedo): the camera bar is one quiet row: the camera presets behind one button (the preset in use on
     // it; the presets, turn and zoom in its panel), then Turntable, Idle animation, Arms out and Reset view
     const camBtn = (k, i) => `<button type="button" class="wdx-cam-b" data-wdx-cam="${k}" aria-pressed="${k === cam.preset}" aria-keyshortcuts="${i + 1}"><span>${CAM_LABEL[k]}</span><kbd aria-hidden="true" data-no-i18n>${i + 1}</kbd></button>`;
-    const ico = (id, label, attr) => `<button type="button" class="btn small quiet wdx-cam-i" ${attr} aria-label="${label}" title="${label}"><svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg></button>`;
+    const ico = (id, label, attr, word = '') => `<button type="button" class="btn small quiet wdx-cam-i" ${attr} aria-label="${label}" title="${label}"><svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>${word ? `<span class="wdx-cam-w" aria-hidden="true">${word}</span>` : ''}</button>`;
     const svg = id => `<svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>`;
     el.insertAdjacentHTML('beforeend', `<div class="wdx-view" data-wdx-view>
       <div class="wdx-canvas" data-wdx-canvas tabindex="0" role="group" aria-roledescription="3D view" aria-label="3D view. Drag or use the arrow keys to turn, plus and minus to zoom, 1 to 7 for camera presets, R to reset."></div>
@@ -199,7 +211,7 @@ export function create(ctx = {}) {
         <div class="wdx-cams-row wdx-cams-tools" data-wdx-rove="cam-tools">
           <button type="button" class="btn small quiet wdx-cam-m" data-wdx-cam-menu aria-expanded="false" aria-controls="wdx-cam-pop" aria-labelledby="wdx-cam-l wdx-cam-now" title="Camera presets">${svg('camera')}<span class="vh" id="wdx-cam-l">Camera presets</span><span id="wdx-cam-now" data-wdx-cam-now>${CAM_LABEL[cam.preset]}</span>${svg('chevron-down')}</button>
           <span class="wdx-cams-sep" aria-hidden="true"></span>
-          ${ico('refresh', 'Turntable', 'data-wdx-spin aria-pressed="false"')}${ico('wind', 'Idle animation', `data-wdx-idle aria-pressed="${idle.on && !reduced()}"${reduced() ? ' disabled' : ''}`)}${ico('user', 'Arms out, to check the fit', `data-wdx-arms aria-pressed="${armsOut}"`)}${ico('restore', 'Reset view', 'data-wdx-reset')}
+          ${ico('refresh', 'Spin around', 'data-wdx-spin aria-pressed="false"', 'Spin around')}${ico('wind', 'Idle animation', `data-wdx-idle aria-pressed="${idle.on && !reduced()}"${reduced() ? ' disabled' : ''}`, 'Animation')}${ico('user', 'Arms out, to check the fit', `data-wdx-arms aria-pressed="${armsOut}"`, 'Arms out')}${ico('restore', 'Reset view', 'data-wdx-reset', 'Reset view')}
         </div>
         <div class="wdx-cam-pop" id="wdx-cam-pop" data-wdx-cam-pop role="group" aria-label="Camera presets" hidden>
           <div class="wdx-cams-row wdx-cams-presets" data-wdx-rove="cams">${CAMERAS.map(camBtn).join('')}</div>
@@ -333,7 +345,7 @@ export function create(ctx = {}) {
         hair: () => false, onTick: tick, onChange: drawn});
     } catch (e) {
       note(e?.code === 'webgl' ? t('This browser can’t show 3D models (WebGL is off or not supported). If it worked before, close Save Garage completely and start it again. If that doesn’t help, update the driver of your graphics card.')
-        : t('The 3D viewer couldn’t start in this browser.'));
+        : t('The 3D viewer couldn’t start in this browser. Update the browser, or open Save Garage in Chrome, Firefox or Edge.'));
       emit('error', {module: NAME, code: 'webgl', detail: String(e?.message || e)});
       return null;
     }
@@ -344,7 +356,7 @@ export function create(ctx = {}) {
     const {THREE, S, H} = P;
     hairShared = H.sharedUniforms(THREE);
     faceU = P.L.faceUniforms(THREE);
-    if (mk.id) makeup(mk.id, {url: mk.url});
+    if (mk.id) makeup(mk.id, {url: mk.url, layers: mk.layers});
     slicer = S.createSlicer({budget: 8});
     cache ||= new S.ByteLRU(S.CACHE_BYTES[quality === 'hdp' ? 'hd' : quality] || S.CACHE_BYTES.web, {onEvict: e => freeTemplate(e)});
     queue ||= S.createQueue({fetch: (src, o) => P.V.fetchModel(src, o)});
@@ -658,7 +670,7 @@ export function create(ctx = {}) {
     if (w !== 'lucia' && w !== 'jason') return;
     const same = w === who && sh === shape && base && view?.renderer && npcNow(w) === npcWant;
     who = w; shape = sh;
-    if (same) { emit('viewer:ready', {who}); return; }
+    if (same) { inkHair(true); emit('viewer:ready', {who}); return; }
     if (!el || paused) return;
     C = charOf(w);
     if (!C) {
@@ -675,7 +687,7 @@ export function create(ctx = {}) {
       const [nid, hid] = npcWant.split('|'), idx = (await npcIndex())?.[w], n = nid ? idx?.[nid] : null, hair = hid ? idx?.[hid] : null;
       if (w !== who || cj !== charJob) return;                  // another character was asked for meanwhile
       C = M.N.charFor(C, n) || C;
-      if (hair?.hair && hair.strands) C = {...C, hair: hair.hair};
+      if (hair?.hair && hair.strands) C = {...C, hair: hair.hair, ink: hair.ink || null};
     }
     const v = view;
     const job = ++dressJob;
@@ -694,7 +706,7 @@ export function create(ctx = {}) {
       const [eb, eh] = await Promise.all([template(tiers[0].src, 'web', {signal, priority: -10, kind: 'base'}),
         hairT[0] ? template(hairT[0].src, 'web', {signal, priority: -5}).catch(e => { if (isAbort(e)) throw e; return null; }) : null]);
       if (cj !== charJob || v !== view) throw abortErr();
-      clearAll();
+      clearAll(); inkHair();
       const U = L.pieceUniforms(THREE);
       const obj = instance(eb, U, {base: true});
       v.useBase(obj, {meshLayers: C.layers || {}});
@@ -718,7 +730,7 @@ export function create(ctx = {}) {
       done();
       if (isAbort(e)) return;
       ghost(false);
-      note(t(e?.code === 'offline' || e?.code === 'none' ? 'Couldn’t get the model. Check your internet connection and try again.' : 'The 3D viewer couldn’t start in this browser.'), true);
+      note(t(e?.code === 'offline' || e?.code === 'none' ? 'Couldn’t get the model. Check your internet connection and try again.' : 'The 3D viewer couldn’t start in this browser. Update the browser, or open Save Garage in Chrome, Firefox or Edge.'), true);
       emit('error', {module: NAME, code: e?.code || 'base', detail: String(e?.message || e)});
     }
   }
@@ -786,6 +798,7 @@ export function create(ctx = {}) {
   // is drawn (so nothing flashes bare), HD after. Answers when the web tier is on screen
   async function dress(pieces = []) {
     const seen = new Set();
+    inkHair(true);                                               // a hair colour picked or taken out on the page meanwhile
     want = (Array.isArray(pieces) ? pieces : []).filter(p => p && HEX8.test(p.id || '') && !seen.has(p.id) && seen.add(p.id)).map(p => ({id: p.id, hidden: !!p.hidden || veiled.has(p.id)}));
     if (!base || !view?.renderer || charBusy) return;           // a model being made dresses itself when drawn
     lookCtl?.abort(); hideLook();
@@ -1900,18 +1913,30 @@ export function create(ctx = {}) {
   // game's women share one face layout, so it fits another character's face on Lucia too. Answers whether it shows
   const faceOk = () => who === 'lucia' && !!base;
   function syncFace() { if (faceU) faceU.sgMakeupOn.value = mk.tex && mk.id && faceOk() ? 1 : 0; }
-  async function makeup(id, {url = ''} = {}) {
-    const job = ++mk.job;
-    mk.id = id || ''; mk.url = url;
+  // 1.71.0: layers [{url, alpha}], the lowest first (lips over eyeshadow, each as strong as picked), as one picture
+  const mkPic = async url => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`makeup ${res.status}`);
+    return createImageBitmap(await res.blob(), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+  };
+  function mkJoin(pics, layers) {
+    if (pics.length === 1 && (layers[0].alpha ?? 1) >= 1) return pics[0];
+    const c = document.createElement('canvas');
+    c.width = c.height = Math.max(...pics.map(p => p.width));
+    const g = c.getContext('2d');
+    pics.forEach((p, i) => { g.globalAlpha = Math.max(0, Math.min(1, layers[i].alpha ?? 1)); g.drawImage(p, 0, 0, c.width, c.height); p.close?.(); });
+    return c;
+  }
+  async function makeup(id, {url = '', layers = null} = {}) {
+    const job = ++mk.job, list = layers?.length ? layers : url ? [{url, alpha: 1}] : [];
+    mk.id = id || ''; mk.url = url; mk.layers = layers;
     let tex = null;
-    if (id && url && M && faceU) {
+    if (id && list.length && M && faceU) {
       const {THREE} = M;
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`makeup ${res.status}`);
-        const bmp = await createImageBitmap(await res.blob(), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
-        if (job !== mk.job || disposed) { bmp.close?.(); return false; }
-        tex = new THREE.Texture(bmp);
+        const pics = await Promise.all(list.map(x => mkPic(x.url)));
+        if (job !== mk.job || disposed) { for (const p of pics) p.close?.(); return false; }
+        tex = new THREE.Texture(mkJoin(pics, list));
         tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
         tex.needsUpdate = true;
       } catch (e) {
@@ -1946,5 +1971,5 @@ export function create(ctx = {}) {
     el?.querySelector?.('[data-wdx-view]')?.remove?.();
     el = null; dom = {}; stage = null;
   }
-  return {mount, setCharacter, dress, preview, endPreview, camera, highlight, setHidden, veil, setQuality, setStage, renderTo, stats, three, showLook, on, wear, prefetch, pause, holdPose, idle: setIdle, repaint, redraw, makeup, tryHair, makeRoom, dispose};
+  return {mount, setCharacter, dress, preview, endPreview, camera, highlight, setHidden, veil, setQuality, setStage, renderTo, stats, three, showLook, on, wear, prefetch, pause, holdPose, idle: setIdle, repaint, redraw, makeup, tryHair, tintHair, makeRoom, dispose};
 }

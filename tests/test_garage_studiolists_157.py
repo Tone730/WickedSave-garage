@@ -31,6 +31,7 @@ import outfitshare as osh  # noqa: E402
 import vehicleshare as vs  # noqa: E402
 import sharecode2 as sc2  # noqa: E402
 import nodescript  # noqa: E402  node scripts from a file, not -e (GitHub #280)
+from i18nlook import look  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 UI = ROOT / 'ui' / 'app.js'
@@ -95,9 +96,11 @@ const GE_TINTS = ['Stock'], GE_SLOT = {}, geSlotLabel = sl => sl.label || GE_SLO
 const pmGarage = () => ({aabbccdd: {}, '11223344': {}, '55667788': {}});
 const MM_CATS = [], PM_PRESETS = [], MM_CAT_OF = {}, pmPresetOn = () => false, MMT = {tab: 'quick'};
 // 1.57.0 STUDIO PARITY: the Garage's Experimental switch (mmX) and its note; the list picks saved as words go to pmStore
+const mmXAsk = () => mmX();
 const mmX = () => EXP, MM_X_OFF = 'Turn on Experimental at the top of the Garage tab to put these on.', pmGlPresets = () => [], mmGlPresets = () => [], pmPresetById = () => null;
 const pmOwnWords = () => new Set(), mmSaved = () => [];
 const mmKeep = () => {}, pmPreset = () => {};
+const stCarbonPaint = () => '<i data-carbon-paint></i>', stLightM = () => null;      // 1.71.0: carbon for the body paint (tests/test_carbonbody_171.py)
 const pmWrites = (f, c) => c.kind === 'car' && !!c.v?.modEdit;      // as the page's own
 const pmDropEmpty = (f, c) => { if (c.kind === 'car' && draft.mm[c.v.key] && !Object.keys(draft.mm[c.v.key]).length) delete draft.mm[c.v.key]; };
 const GE_GROUPS = [['wheels', 'Wheels', ['rims', 'wheel_rim_size']], ['front', 'Front and back', ['bumper_f']],
@@ -212,6 +215,7 @@ eval(take("  // ---- EXPCODES' FORK: CAR EDITOR STUDIO", '  function geEditor(s,
   assert.deepEqual(draft.mods['00000001'], {bumper_f: '0000000b', respray_ext_mirrors: '000000b1'});
   // FULL CARBON: three finishes, each to its nearest carbon; Back to saved puts the save's own back
   ST.cat = 'paint'; h = stEditor(s, {});
+  assert.match(h, /data-carbon-paint/);
   assert.match(h, /Full carbon/); assert.match(h, /data-act="st-carbon" data-v="Twill Weave Gloss Carbon"\\s+data-no-i18n>Carbon 1 Gloss</);
   stAct({dataset: {act: 'st-carbon', v: 'Twill Weave Gloss Carbon'}});
   assert.deepEqual(draft.mods['00000001'], {bumper_f: '0000000b', respray_ext_bonnet: '000000a1', respray_ext_mirrors: '000000b1', respray_ext_trim1: '000000c2'});
@@ -344,6 +348,23 @@ class StudioData(unittest.TestCase):
         self.assertEqual(self.d['cars']['00abb0c0']['h']['mass'], 265)
         self.assertEqual(self.d['cars']['00abb0c0']['h']['steer'], 40.1)
 
+    def test_numbered_lists_get_a_name(self):
+        # holahlava and bigliquidg (Discord, 31 Dec 2026): the drag parachute was "Unnamed list 11e06ead"
+        js = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        block = js[js.index('const ST_SLOT_NAMES = {'):js.index('const stNoName')]
+        named = dict(re.findall(r"'([0-9a-f]{8})': '([^']+)'", block))
+        self.assertGreater(len(named), 30)
+        self.assertEqual((named['11e06ead'], named['2012e970']), ('Drag chute', 'Wheelie bar'))
+        used = {k for c in self.d['cars'].values() for k in c['o']}
+        self.assertEqual(set(named) - used, set())
+        # the names follow the options the game itself names in the list
+        for slot, word in (('11e06ead', 'Drag Chute'), ('2012e970', 'Wheelie Bar')):
+            names = {self.d['names'][w] for c in self.d['cars'].values() for w in c['o'].get(slot, []) if w in self.d['names']}
+            self.assertTrue(names and all(word in n for n in names), names)
+        for lang in (ROOT / 'ui' / 'i18n').glob('*.json'):
+            d = json.loads(lang.read_text('utf-8'))
+            self.assertEqual([n for n in named.values() if n not in d], [], lang.name)
+
     def test_known_slot_names_hash(self):
         import money
         for h, name in self.d['slots'].items():
@@ -408,7 +429,8 @@ class OldVersionsReject(unittest.TestCase):
             new = (ROOT / path).read_text('utf-8')
             body = lambda t: t[t.index('def %s(' % fn):t.index('\ndef ', t.index('def %s(' % fn) + 1)]
             if fn == '_decode':
-                self.assertEqual(body(old), body(new), path)
+                # 1.71.0: a code without a name gets one after it is read (test_outfit_share), the one line more
+                self.assertEqual(body(old), body(new).replace('    label = _named(kits, label)\n', ''), path)
             # the prefix test those readers start with: an SGP code matches neither
             for pat in re.findall(r"re\.fullmatch\(r'([^']+)'", body(old)):
                 for code in ('SGP1-AAAAAAAAAAAAAAAAAAAA', 'SGP2-AAAAAAAAAAAAAAAAAAAA', 'SGP3-0AB12-CDE34-FGH56'):
@@ -437,7 +459,8 @@ class StudioListsWiring(unittest.TestCase):
         self.assertEqual(len(re.findall(r'pmStore\(s\.file, car, true\)', self.block)), 5)
         self.assertIn("nodraw: true, mg: true, x: true, hand: k}", self.block)
         self.assertIn("put: [part], drop: own.filter(x => x !== part), nodraw: true, mg: true, x: true}", self.block)
-        self.assertEqual(len(re.findall(r'geSelect\(\{dataset: \{geSlot: ', self.block)), 3)   # back to factory, full carbon, a preset
+        # back to factory, full carbon, a preset; and a part code the Mod shop sells (deliberately changed: stCodeOne, tests/test_partcodes_170.py)
+        self.assertEqual(len(re.findall(r'geSelect\(\{dataset: \{geSlot: ', self.block)), 4)
         self.assertNotIn('g.mods', self.act[self.act.index("'st-fresh'"):self.act.index("'st-undo'")])
         self.assertIn("fetch('studio/studio-cars.json')", self.block)
         self.assertNotIn('mm-hq', self.block)
@@ -468,9 +491,10 @@ class StudioListsWiring(unittest.TestCase):
             d = json.loads((ROOT / 'ui' / 'i18n' / ('%s.json' % lang)).read_text('utf-8'))
             for s in new:
                 self.assertNotIn('—', s)
-                self.assertTrue(d.get(s), (lang, s[:50]))
-                self.assertNotIn('—', d[s], (lang, s[:40]))
-                self.assertNotIn('–', d[s], (lang, s[:40]))
+                got = look(d, s)                                    # the whole text, else each sentence, as the page does
+                self.assertTrue(got, (lang, s[:50]))
+                self.assertNotIn('—', got, (lang, s[:40]))
+                self.assertNotIn('–', got, (lang, s[:40]))
 
 
 if __name__ == '__main__':

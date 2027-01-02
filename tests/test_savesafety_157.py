@@ -274,6 +274,7 @@ class SendBackNotice(unittest.TestCase):
                   'The send-back didn’t finish, but nothing is lost: your original save, its backup and your edits are still on this computer. If you already deleted the save on your PS5, send it again and the PS5 gets your edited save.',
                   'Send it again', 'Open the folder']
     OTHER = ['Do it now, right before you send. Your backup is checked and kept on this computer.',
+             'Stay in this menu.', 'Deleting GTA VI from the home screen removes the game, not the save.',   # 1.71.0 (latnking lost the game)
              'Your edits are ready. The PS5 only takes a save once its old one is gone, so you delete it right before you send, in the steps below.',
              'Tick “I understand” in the box above first.', 'Leave the GTA VI save on the PS5.',
              'The folder didn’t open', 'Save Garage couldn’t open a window for it on this computer. Your saves are still there.',
@@ -331,7 +332,7 @@ class SendBackNotice(unittest.TestCase):
         self.assertIn("if (st.console && !offlineId(id)) {", UI)            # another PS5's download opens as files
 
     def test_new_strings_in_all_thirteen_languages_without_em_dash(self):
-        self.assertEqual(len(sorted(I18N.glob('*.json'))), 16)
+        self.assertEqual(len(sorted(I18N.glob('*.json'))), 17)
         for code in LANGS:
             d = json.loads((I18N / (code + '.json')).read_text(encoding='utf-8'))
             for text in self.NOTICE + self.AFTER_FAIL + self.OTHER:

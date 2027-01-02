@@ -14,7 +14,7 @@
 // leaves the id out.
 
 import {RAD, r2, r3, wrap, matrix, moved, PIECES} from './builder-pieces.js';
-import {MAPS, placeMap} from './builder-maps.js';
+import {MAPS, MAP_GROUPS, placeMap} from './builder-maps.js';
 import {makeWorld, makeTrack, createRace, grid, LEVELS} from './builder-race.js';
 export {matrix, moved, PIECES};
 export const CODE = 'SGMB1-';
@@ -31,6 +31,8 @@ export async function encode(items, start, race) {
   if (race?.gates.length) j.t = [race.gates.map(p => p.map(r2)), race.closed ? 1 : 0, race.laps, race.rivals, Object.keys(LEVELS).indexOf(race.level), race.width];
   return CODE + b64.out(await through(new TextEncoder().encode(JSON.stringify(j)), new CompressionStream('deflate-raw')));
 }
+const TRIED = 160;            // above this the page says how far it was tried (300 on a PC: engine placed.py, LIMITS)
+const LOOK_KEY = 'mb-look', lastLook = () => { try { const k = localStorage.getItem(LOOK_KEY); return ['real', 'sat', 'map'].includes(k) ? k : null; } catch { return null; } };       // null: what this computer can show best
 const MAX_JSON = 200000;
 export const RACE = {gates: 40, laps: [1, 20], rivals: [0, 7], width: [5, 20]};     // the most a track has, and its choices
 export async function decode(text, known, limits) {
@@ -74,8 +76,8 @@ export function createBuilder(o) {
   const withId = x => ({id: nextId++, k: x.k, p: [...x.p], r: [...x.r], f: x.f !== false, g: x.g || 0});
   const saved = {items: o.read.items.map(withId), start: null};
   const newRace = (more = {}) => ({gates: [], closed: true, laps: 3, rivals: 5, level: 'medium', width: 12, ...more});
-  const S = {mode: 'build', race: newRace(), lay: false, game: null, ramps: 4, driving: null, items: (o.draft?.items || o.read.items).map(withId), start: o.draft?.start ? [...o.draft.start] : null, sel: new Set(), step: 0.5, turn: 15, stick: true,
-    tab: 'maps', q: '', group: 'road', piece: 'ramp', vals: {}, undo: [], redo: [], sec: 'sel', look: 'sat', removeOthers: !!o.draft?.removeOthers, note: '', status: ''};
+  const S = {mode: 'build', race: newRace(), lay: false, game: null, ramps: 4, races: 'all', rq: '', series: new Set(), driving: null, items: (o.draft?.items || o.read.items).map(withId), start: o.draft?.start ? [...o.draft.start] : null, sel: new Set(), step: 0.5, turn: 15, stick: true,
+    tab: 'maps', q: '', group: 'road', piece: 'ramp', vals: {}, undo: [], redo: [], sec: 'sel', look: lastLook(), removeOthers: !!o.draft?.removeOthers, note: '', status: ''};
   const plain = x => ({k: x.k, p: x.p.map(r3), r: x.r.map(v => r3(wrap(v))), f: x.f, g: x.g});
   const same = (a, b) => JSON.stringify(a.map(plain)) === JSON.stringify(b.map(plain));
   const cars = () => S.items.filter(x => isCar(x.k)).length;
@@ -108,7 +110,7 @@ export function createBuilder(o) {
     <section class="st-view">
       <div class="st-stage" data-mb-view><p class="mb-wait">${ic('spinner')}<span>Loading the map…</span></p></div>
       <div class="mb-over mb-over-t">
-        <div class="mb-seg" role="group" aria-label="Map look">${[['sat', 'Satellite'], ['map', 'Map']].map(([k, n]) => `<button type="button" data-mb="look" data-to="${k}" aria-pressed="${k === 'sat'}">${n}</button>`).join('')}</div>
+        <div class="mb-seg" role="group" aria-label="Map look">${[['real', 'Real'], ['sat', 'Satellite'], ['map', 'Map']].map(([k, n]) => `<button type="button" data-mb="look" data-to="${k}" aria-pressed="${k === 'sat'}"${k === 'real' ? ' hidden' : ''}>${n}</button>`).join('')}</div>
         <label class="mb-pick"><span class="vh">Go to</span><select data-mb-goto></select></label>
         <button type="button" class="mb-flat" data-mb="whole" aria-pressed="false">${ic('pin')}<span>Choose on the map</span></button>
         <button type="button" class="mb-flat mb-go" data-mb="drive">${ic('car')}<span>Test drive</span></button>
@@ -133,6 +135,7 @@ export function createBuilder(o) {
       <div class="st-list mb-secs">
         <section class="mb-part" data-mb-sel data-sec="sel"></section>
         <section class="mb-part" data-mb-all data-sec="all" hidden></section>
+        <p class="st-note mb-many" data-mb-many hidden>300 things loaded fine on a PC, and 400 crashed the game. Nobody has tried this many on a console yet, so keep your old save until you have seen it.</p>
         <section class="mb-part" data-mb-start data-sec="start" hidden></section>
         <section class="mb-part mb-code" data-sec="share" hidden>
           <h4 class="st-gh">Share this build</h4>
@@ -156,10 +159,10 @@ export function createBuilder(o) {
     const z = list.filter(it => matrix(it.r)[2][2] > 0.05).flatMap(it => corners(it).filter((_, i) => i % 2 === 1).map(p => p[2]));
     return z.length ? Math.min(...z) : span(list).lo[2];
   }
-  const floor = (x, y) => D && V3 ? V3.floorAt(D, x, y) : 0;
+  const floor = (x, y) => D && V3 ? V3.floorAt(D, x, y) : 0, seen = (x, y, below) => view ? view.ground(x, y, below) : floor(x, y);
   // the surface to stand something on at x, y: the ground, or the top of what is there up to the height limit
   function surface(x, y, below = Infinity, skip = new Set()) {
-    let z = floor(x, y);
+    let z = seen(x, y, below);
     for (const it of S.items) {
       if (skip.has(it.id) || isCar(it.k)) continue;       // nothing is stood on a car by itself: it goes beside it
       const b = boxOf(it.k), m = matrix(it.r);
@@ -172,6 +175,7 @@ export function createBuilder(o) {
     }
     return z;
   }
+  const showLook = k => { for (const x of el.querySelectorAll('[data-mb="look"]')) x.setAttribute('aria-pressed', String(x.dataset.to === k)); };
   const chosen = () => S.items.filter(x => S.sel.has(x.id));
   const middle = list => { const b = span(list); return [0, 1, 2].map(i => (b.lo[i] + b.hi[i]) / 2); };
 
@@ -241,9 +245,13 @@ export function createBuilder(o) {
     const m = middle(fresh), t = target();
     if (view && Math.hypot(m[0] - t.x, m[1] - t.y) > view.distance() * 0.6) view.look(m[0], m[1], m[2], Math.max(view.distance(), 30));
   }
+  // a flag of loose cloth hangs down from its edge, as long as it is wide: on the ground it would lie in it (PC test, 1 Jan 2027)
+  const loose = k => { const x = thing.get(k), b = boxOf(k); return x?.group === 'flag' && x.shape === 'panel' && b[4] <= 0.05 && b[4] - b[1] > b[5] - b[2] ? r2(b[4] - b[1]) : 0; };
+  // the cruise ship lies in the sea, not on it: its keel 8.5 m under the water, lifeboats well above it (PC test, 1 Jan 2027)
+  const draught = (k, z) => k === 'cruise_ship' && z <= 0.5 ? 8.5 : 0;
   function addThing(k, at) {
     const t = at || target(), b = boxOf(k), z = surface(t.x, t.y, Math.max(t.z, floor(t.x, t.y)) + 3);
-    add([{k, p: [r2(t.x), r2(t.y), r2(z - b[2] + 0.01)], r: [0, 0, 0], f: !isCar(k), g: 0}], !!at);
+    add([{k, p: [r2(t.x), r2(t.y), r2(z - b[2] + 0.01 + loose(k) - draught(k, z))], r: [0, 0, 0], f: !isCar(k), g: 0}], !!at);
   }
   function addPiece(id, at) {
     const P = PIECES[id], v = Object.fromEntries(P.fields.map(([k, , lo, hi, d]) => [k, Math.min(hi, Math.max(lo, Number(S.vals[id + k] ?? d) || d))]));
@@ -306,7 +314,7 @@ export function createBuilder(o) {
     top() { view?.top(); }, in() { view?.zoom(1.4); }, out() { view?.zoom(1 / 1.4); },
     fit() { fit(true); },
     whole() { if (view) { if (view.far()) go('build'); else view.whole(); } },
-    look(b) { S.look = b.dataset.to; view?.setLook(S.look); for (const x of el.querySelectorAll('[data-mb="look"]')) x.setAttribute('aria-pressed', String(x.dataset.to === S.look)); },
+    look(b) { S.look = b.dataset.to; try { localStorage.setItem(LOOK_KEY, S.look); } catch { /* kept for now only */ } if (view) view.setLook(S.look); else showLook(S.look); },
     close() { close(); },
     side(b) { side(b.dataset.to); }, tips() { side('panel'); tips($('[data-mb-tips]').hidden); }, tipsok() { tips(false); $('[data-mb="tips"]').focus({preventScroll: true}); },
     del() { if (!S.sel.size) return; change(() => { if (S.sel.has('start')) S.start = null; S.race.gates = S.race.gates.filter(g => !S.sel.has(g.id)); S.items = S.items.filter(x => !S.sel.has(x.id)); S.sel = new Set(); }); },
@@ -361,9 +369,11 @@ export function createBuilder(o) {
     settrack() { putTrack(); },
     drive() { startDrive(); },
     again() { startDrive(); }, stop() { stopDrive(); }, reset() { S.driving?.race.back(); view?.canvas.focus({preventScroll: true}); },
-    gamerace(b) { const i = Number(b.dataset.id); S.game = S.game === i ? null : i; S.lay = false; drawLib(); draw(); if (S.game !== null) lookAll(RACES[S.game].gates); },
-    gamestart() { const [x, y, z] = RACES[S.game].go; change(() => { S.start = [x, y, r2(Math.max(z, floor(x, y)))]; }); say('The save now loads you in next to this race’s organiser. Save edits writes it.'); },
-    gameramps() { addRamps(); },
+    gamerace(b) { const i = Number(b.dataset.id); S.game = S.game === i ? null : i; S.lay = false; drawLib(); draw(); if (S.game !== null) lookAll([...RACES[S.game].gates, ...RACES[S.game].line]); },
+    raceshow(b) { S.races = b.dataset.to; drawLib(); },
+    series(b) { const k = b.dataset.to; if (S.series.has(k)) S.series.delete(k); else S.series.add(k); drawLib(); },
+    gamestart() { const [x, y, z] = RACES[S.game].go; change(() => { S.start = [x, y, r2(Math.max(z, floor(x, y)))]; }); say(RACES[S.game].rivals ? 'The save now loads you in next to this race’s organiser. Save edits writes it.' : 'The save now loads you in next to its start. Save edits writes it.'); },
+    gameramps() { addRamps(); }, gamewalls() { addWalls(); }, gamearch() { addArch(); },
     addpiece() { addPiece(S.piece); },
     add(b) { addThing(b.dataset.k); },
   };
@@ -387,7 +397,7 @@ export function createBuilder(o) {
     const m = placeMap(id, floor), had = S.items.length;
     change(() => { S.items = m.items.map(withId); S.start = m.start; S.sel = new Set(); setRace(m.race && {...m.race, rivals: MAPS[id].kind === 'race' ? 5 : 3}); });
     if (view) fit(true, S.items.filter(x => !MAPS[id].at.pad || x.f));      // not the helicopter on the ground below
-    say(had ? 'The map is in place of what you had. Undo brings it back.' : 'The map is there, and the game starts at it. Save edits writes it.');
+    say(had ? 'The map is in place of what you had. Undo brings it back.' : 'The map is there, and the game starts near it. Save edits writes it.');
   }
   const lookAll = pts => { const lo = [0, 1].map(i => Math.min(...pts.map(p => p[i]))), hi = [0, 1].map(i => Math.max(...pts.map(p => p[i]))), x = (lo[0] + hi[0]) / 2, y = (lo[1] + hi[1]) / 2; view?.look(x, y, floor(x, y), Math.min(9000, Math.max(60, Math.hypot(hi[0] - lo[0], hi[1] - lo[1]) * 1.15))); };
   function lay(p) {                                      // one more checkpoint where the view was clicked
@@ -427,22 +437,49 @@ export function createBuilder(o) {
     if (many > LIM.maxItems) { say(`That would be ${many} places, and a build can have ${LIM.maxItems}. Remove something first.`); return; }
     if (vs > LIM.maxVehicles) { say(`That would be ${vs} vehicles, and a build can have ${LIM.maxVehicles}.`); return; }
     change(() => { S.items = [...left, ...fresh.map(withId)]; if (start) S.start = start; S.sel = new Set(); });
-    say('The track is in your build: arch, markers and cars. You start next to the last car.');
+    say('The track is in your build: arch, markers and cars. The start is next to the last car.');
   }
-  // ramps on the course of a race the game has, spread over it. Its checkpoints lie on corners and at the roadside, so the
-  // places come with the race: the middle of the street near a checkpoint, facing the way the race goes
+  // the game's own courses: the line, the checkpoints in their order and the places for things come with each of them
+  // (map/races.json). Ramps stand in the middle of straight, level parts and lean with the road, tyre walls behind the
+  // outer edge of the sharpest corners, the arch where the road fits between its feet
+  const lines = new Map();
+  function onGround(r) {                                 // the line in short steps, lifted where this map's ground is a little higher
+    if (!lines.has(r)) {
+      const L = r.line, out = [];
+      L.forEach((a, i) => {
+        const b = L[i + 1] || (r.closed ? L[0] : null), n = b ? Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12)) : 1;
+        for (let j = 0; j < n; j++) { const p = j ? a.map((v, k) => v + (b[k] - v) * j / n) : a, g = floor(p[0], p[1]); out.push([p[0], p[1], g > p[2] && g < p[2] + 2.5 ? g : p[2]]); }
+      });
+      lines.set(r, out);
+    }
+    return lines.get(r);
+  }
   const mostRamps = () => Math.min(12, RACES[S.game].ramps.length);
+  const taken = (x, y, z, d) => S.items.some(it => Math.hypot(it.p[0] - x, it.p[1] - y) < d && Math.abs(it.p[2] - z) < 4);
   function addRamps() {
     const G = RACES[S.game].ramps, n = Math.min(S.ramps, mostRamps()), g = freePiece(), list = [];
     for (let i = 0; i < n; i++) {
-      const [x, y, z, h] = G[Math.floor((i + 0.5) * G.length / n)];
-      if (S.items.some(it => Math.hypot(it.p[0] - x, it.p[1] - y) < 6 && Math.abs(it.p[2] - z) < 4)) continue;
-      list.push({k: 'boat_ramp_long', p: [x, y, r2(z - boxOf('boat_ramp_long')[2])], r: [0, 0, wrap(h)], f: true, g});
+      const [x, y, z, h, up] = G[Math.floor((i + 0.5) * G.length / n)];
+      if (!taken(x, y, z, 6)) list.push({k: 'boat_ramp_long', p: [x, y, r2(z - boxOf('boat_ramp_long')[2])], r: [up, 0, wrap(h)], f: true, g});
     }
     if (!list.length) { say('There are ramps at these places already.'); return; }
     if (!room(list)) return;
     change(() => { S.items.push(...list.map(withId)); });
     say(list.length === 1 ? '1 ramp is on the course.' : `${list.length} ramps are on the course.`);
+  }
+  function addWalls() {
+    const g = freePiece(), list = RACES[S.game].walls.flat().filter(([x, y, z]) => !taken(x, y, z, 2.5)).map(([x, y, z, h]) => ({k: 'tyre_straight', p: [x, y, z], r: [0, 0, wrap(h)], f: true, g}));
+    if (!list.length) { say('There are tyre walls in these corners already.'); return; }
+    if (!room(list)) return;
+    change(() => { S.items.push(...list.map(withId)); });
+    say('Tyre walls stand in the sharpest corners.');
+  }
+  function addArch() {
+    const [x, y, z, h] = RACES[S.game].arch, list = [{k: 'race_arch', p: [x, y, z], r: [0, 0, wrap(h)], f: true, g: freePiece()}];
+    if (taken(x, y, z, 4)) { say('Something stands at the place of the arch already.'); return; }
+    if (!room(list)) return;
+    change(() => { S.items.push(...list.map(withId)); });
+    say('The arch stands over the course, shortly after the start.');
   }
 
   // ---- the test drive: the build is driven in the 3D view, alone from the start or against others on the track
@@ -459,7 +496,7 @@ export function createBuilder(o) {
     const racing = S.mode === 'race';
     if (racing && S.race.gates.length < 2) { say('Lay at least two checkpoints first.'); return; }
     stopDrive(true);
-    const solid = S.items.filter(x => !isCar(x.k) || x.f), w = makeWorld({floor, items: solid, boxOf}), parked = S.items.filter(x => isCar(x.k) && !x.f && !/^(boat|heli|plane)$/.test(thing.get(x.k).kind));
+    const solid = S.items.filter(x => !isCar(x.k) || x.f), w = makeWorld({floor: (x, y) => view.ground(x, y, Infinity, true), items: solid, boxOf}), parked = S.items.filter(x => isCar(x.k) && !x.f && !/^(boat|heli|plane)$/.test(thing.get(x.k).kind));
     let cars, race, t = null;
     if (racing) {
       t = track();
@@ -561,7 +598,7 @@ export function createBuilder(o) {
     const G = S.mode === 'race' && S.game === null ? S.race.gates : [], T = G.length ? track() : null;
     G.forEach((g, i) => list.push({id: g.id, key: `gate:${S.race.width}:${i ? 1 : 0}`, gate: S.race.width, first: !i, p: g.p, r: [0, 0, T.heads[i]]}));
     if (go) view.setCourse([], null);
-    else if (S.game !== null && RACES[S.game]) view.setCourse(RACES[S.game].gates, null);
+    else if (S.game !== null && RACES[S.game]) view.setCourse(RACES[S.game].gates, onGround(RACES[S.game]), RACES[S.game].closed);
     else view.setCourse(G.map(g => g.p), T && T.pts.filter((_, i) => i % 2 === 0 || i === T.pts.length - 1).map(({p}) => { const z = surface(p[0], p[1], p[2] + 3); return [p[0], p[1], Math.abs(z - p[2]) < 5 ? z : p[2]]; }), T?.closed);
     if (S.start && !go) list.push({id: 'start', key: 'start', start: true, p: S.start, r: [0, 0, 0]});
     view.set(list, S.sel);
@@ -572,7 +609,9 @@ export function createBuilder(o) {
     for (const b of el.querySelectorAll('[data-mb-tab]')) { const on = b.dataset.mbTab === S.tab; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('is-on', on); }
     const race = el.querySelector('[data-mb-tab="race"]'), maps = el.querySelector('[data-mb-tab="maps"]');
     race.hidden = S.mode !== 'race'; maps.hidden = S.mode === 'race';
-    if (S.tab === 'maps') box.innerHTML = `<p class="st-note mb-lead">One click puts a finished map in your save, with cars to drive and the game starting at it. For a map in the sky you start on the ground, next to a helicopter.</p><div class="mb-maps">${mapCards('stunt')}</div><h4 class="st-gh">Tracks for racing</h4><div class="mb-maps">${mapCards('race')}</div>`;
+    if (S.tab === 'maps') box.innerHTML = `<p class="st-note mb-lead">One click puts a finished map in your save, with cars to drive. The game starts you close to it, mostly on a street or next to your own car, and for the airport at the terminal. Driving onto the airfield brings the police. For a map in the sky, take the helicopter on the beach.</p>
+      <label class="mb-kind"><span>Kind</span><select data-mb-mapkind><option value="">${tr('All')}</option>${mapKinds.map(([k, n]) => `<option value="${k}"${k === mapKind ? ' selected' : ''}>${tr(n)}</option>`).join('')}</select></label>
+      ${mapKinds.filter(([k]) => !mapKind || k === mapKind).map(([k, n]) => `<h4 class="st-gh">${n}</h4><div class="mb-maps">${mapCards(k)}</div>`).join('')}`;
     else if (S.tab === 'race') box.innerHTML = raceTab();
     else if (S.tab === 'pieces') {
       box.innerHTML = Object.entries(PIECES).map(([id, P]) => `<div class="mb-piece${S.piece === id ? ' is-open' : ''}">
@@ -583,12 +622,14 @@ export function createBuilder(o) {
       const car = S.tab === 'vehicles', groups = car ? C.kinds : C.groups, q = S.q.trim().toLowerCase();
       if (!groups.some(([k]) => k === S.group)) S.group = groups[0][0];
       box.innerHTML = `<label class="st-search mb-find">${ic('search')}<input type="search" placeholder="Search" aria-label="Search" autocomplete="off" value="${esc(S.q)}" data-mb-q></label>
-        <label class="mb-kind"${q ? ' hidden' : ''}><span>Kind</span><select data-mb-group>${groups.map(([k, n]) => `<option value="${k}"${k === S.group ? ' selected' : ''}>${tr(n)}</option>`).join('')}</select></label><p class="mb-n" data-mb-n aria-live="polite"></p><div class="mb-cards" data-mb-found></div>`;
+        <label class="mb-kind"${q ? ' hidden' : ''}><span>Kind</span><select data-mb-group>${groups.map(([k, n]) => `<option value="${k}"${k === S.group ? ' selected' : ''}>${tr(n)}</option>`).join('')}</select></label><p class="st-note" data-mb-big hidden>These stood whole in our test on a PC. You can drive on the steep ramp. Most of the others are solid too, but you go straight through the cruise ship.</p><p class="mb-n" data-mb-n aria-live="polite"></p><div class="mb-cards" data-mb-found></div>`;
       drawFound();
     }
     box.scrollTop = at;
   }
-  const mapCards = kind => Object.entries(MAPS).filter(([, m]) => m.kind === kind).map(([id, m]) => `<button type="button" class="mb-map" data-mb="map" data-id="${id}"><span class="mb-map-pic"><img src="art/maps/${id}.webp" alt="" width="480" height="270" loading="lazy" decoding="async" draggable="false"></span><b>${m.name}</b><small>${m.note}</small></button>`).join('');
+  let mapKind = '';
+  const mapKinds = [...MAP_GROUPS, ['race', 'Tracks for racing']];
+  const mapCards = kind => Object.entries(MAPS).filter(([, m]) => (m.group || m.kind) === kind).map(([id, m]) => `<button type="button" class="mb-map" data-mb="map" data-id="${id}"><span class="mb-map-pic"><img src="art/maps/${id}.webp" alt="" width="480" height="270" loading="lazy" decoding="async" draggable="false"></span><b>${m.name}</b><small>${m.note}</small></button>`).join('');
   function raceTab() {
     const R = S.race, n = R.gates.length, num = (k, label, [lo, hi]) => `<label><span>${label}</span><input type="number" min="${lo}" max="${hi}" step="1" value="${R[k]}" data-mb-race="${k}"></label>`, g = S.game !== null ? RACES[S.game] : null;
     return `<section class="mb-own"><h4 class="st-gh">Your own track</h4>
@@ -602,10 +643,40 @@ export function createBuilder(o) {
         <button type="button" class="st-chip" data-mb="cleartrack">${ic('trash')}<span>Remove the track</span></button></div>
       <p class="st-note">In the save go the arch, the markers and the cars. A save can’t hold a route, so in the game the other cars stand on the grid without a driver.</p>` : ''}</section>
       <section><h4 class="st-gh">Ready tracks</h4><div class="mb-maps">${mapCards('race')}</div></section>
-      <section><h4 class="st-gh">Races in the game</h4><p class="st-note">These have real drivers. Put ramps on the course, then start the race in the game as usual. On PC the ramps stay on the road during the race. This isn’t tested on PS5 and Xbox yet.</p>
-      ${RACES.map((x, i) => `<div class="mb-piece${S.game === i ? ' is-open' : ''}"><button type="button" class="mb-item mb-race" data-mb="gamerace" data-id="${i}" aria-expanded="${S.game === i}"><span data-no-i18n>${esc(x.name)}</span><small>${`${x.gates.length} checkpoints`}</small></button>
-        ${S.game === i ? `<div class="mb-form"><label><span>Ramps</span><input type="number" min="1" max="${mostRamps()}" step="1" value="${Math.min(S.ramps, mostRamps())}" data-mb-ramps></label><button type="button" class="btn small primary" data-mb="gameramps">${ic('plus')}<span>Put ramps on the course</span></button><button type="button" class="st-chip" data-mb="gamestart">${ic('flag')}<span>Load in at its organiser</span></button></div>
-          <p class="st-note">You start this race with its organiser, not at the first checkpoint. The button puts you a few steps away. Talk to him, pick Browse Races, then rent a car or take your own.</p><p class="st-note"><span>Where it starts:</span> <b data-no-i18n>${esc(x.meet)}</b></p>${x.series.startsWith('Hit') ? '<p class="st-note">These meets open after Join a Street Race in chapter 3.</p>' : ''}` : ''}</div>`).join('')}</section>`;
+      <section class="mb-courses"><h4 class="st-gh">Races in the game</h4>${RACES.length ? `<p class="st-note">${`${RACES.filter(x => x.rivals).length} of these ${RACES.length} courses are raced against the game’s own drivers.`} Put ramps on the course, then start the race in the game as usual. On PC the ramps stay on the road during the race. This isn’t tested on PS5 and Xbox yet.</p>
+      <label class="st-search mb-find">${ic('search')}<input type="search" placeholder="Search" aria-label="Search the races" autocomplete="off" value="${esc(S.rq)}" data-mb-rq></label>
+      <div class="mb-which" role="group" aria-label="Which races">${[['all', 'All'], ['rivals', 'Against drivers'], ['alone', 'On your own']].map(([k, n]) => `<button type="button" class="st-chip" data-mb="raceshow" data-to="${k}" aria-pressed="${S.races === k}"><span>${n}</span></button>`).join('')}</div>
+      <div data-mb-races>${raceList()}</div>` : ''}</section>`;
+  }
+  // the courses by series: one series is open at a time or more, all that fit are open while something is searched
+  const HOW = {laps: 'Several laps', lap: 'One lap', way: 'Point to point', trial: 'Time trial', foot: 'On foot', stunt: 'Stunt run'};
+  const SERIES = x => x.rivals ? `<b data-no-i18n>${esc(x.series)}</b>` : '<b>Racing challenges</b>';
+  function raceList() {
+    const q = S.rq.trim().toLowerCase(), by = new Map();
+    RACES.forEach((x, i) => {
+      if (S.races !== 'all' && x.rivals !== (S.races === 'rivals')) return;
+      if (q && !`${x.name} ${x.series} ${x.meet} ${tr(HOW[x.type])}`.toLowerCase().includes(q)) return;
+      by.set(x.series, [...(by.get(x.series) || []), i]);
+    });
+    if (!by.size) return '<p class="st-note" role="status">Nothing found.</p>';
+    return [...by].map(([k, L], n) => {
+      const on = !!q || S.series.has(k) || L.includes(S.game), one = RACES[L[0]];
+      return `<div class="mb-series"><button type="button" class="mb-item mb-ser" data-mb="series" data-to="${esc(k)}" aria-expanded="${on}"${on ? ` aria-controls="mb-ser-${n}"` : ''}>${ic('chevron-right')}<span>${SERIES(one)}<small class="${one.rivals ? 'is-rivals' : ''}">${ic(one.rivals ? 'car' : 'time')}<span>${one.rivals ? 'Against the game’s drivers' : 'On your own, no drivers'}</span></small></span><small data-no-i18n>${L.length}</small></button>
+        ${on ? `<div id="mb-ser-${n}">${L.map(raceRow).join('')}</div>` : ''}</div>`;
+    }).join('');
+  }
+  const km = m => m < 1000 ? `${nf.format(m)} m` : `${nf.format(Math.round(m / 100) / 10)} km`;
+  function raceRow(i) {
+    const x = RACES[i], on = S.game === i, most = on ? mostRamps() : 0;
+    return `<div class="mb-piece${on ? ' is-open' : ''}"><button type="button" class="mb-item mb-race" data-mb="gamerace" data-id="${i}" aria-expanded="${on}"><span><span data-no-i18n>${esc(x.name)}</span>${x.rivals ? '' : `<small data-no-i18n>${esc(x.meet)}</small>`}</span><small><span>${HOW[x.type]}</span>${x.length ? `<span data-no-i18n>${km(x.length)}</span>` : ''}</small></button>
+        ${on ? `<div class="mb-form">${most ? `<label><span>Ramps</span><input type="number" min="1" max="${most}" step="1" value="${Math.min(S.ramps, most)}" data-mb-ramps></label><button type="button" class="btn small primary" data-mb="gameramps">${ic('plus')}<span>Put ramps on the course</span></button>` : ''}
+          ${x.walls.length ? `<button type="button" class="st-chip" data-mb="gamewalls">${ic('plus')}<span>Tyre walls in the corners</span></button>` : ''}${x.arch ? `<button type="button" class="st-chip" data-mb="gamearch">${ic('plus')}<span>Start arch</span></button>` : ''}
+          <button type="button" class="st-chip" data-mb="gamestart">${ic('flag')}<span>${x.rivals ? 'Load in at its organiser' : 'Load in next to its start'}</span></button></div>
+          ${x.rivals ? '<p class="st-note mb-vs">You race against the game’s own drivers here.</p>' : '<p class="st-note">There are no other drivers here.</p>'}
+          ${x.line.length ? `<p class="st-note">The line on the map is the course, and the numbers are the order you drive it in.${most ? ' The ramps stand on its straight parts, facing the way the race goes.' : ' It has no straight, level part for a ready ramp.'}</p>` : '<p class="st-note">You ride freely in the park here, so there is no line. The number on the map is where it starts.</p>'}
+          ${x.walls.length || x.arch ? '<p class="st-note">Tyre walls and the arch aren’t tested during a race yet.</p>' : ''}
+          ${x.rivals ? '<p class="st-note">You start this race with its organiser, not at the first checkpoint. The button puts you a few steps away. Talk to him, pick Browse Races, then rent a car or take your own.</p>' : '<p class="st-note">You start it at its marker on the map.</p>'}
+          <p class="st-note"><span>Where it starts:</span> <b data-no-i18n>${esc(x.meet)}</b></p>${x.series.startsWith('Hit') ? '<p class="st-note">These meets open after Join a Street Race in chapter 3.</p>' : '<p class="st-note">If you can’t start it yet, it opens later in your story. We don’t know yet when.</p>'}` : ''}</div>`;
   }
   // a ready piece from the side, as a small drawing
   function pieceArt(id) {
@@ -617,7 +688,8 @@ export function createBuilder(o) {
     const car = S.tab === 'vehicles', q = S.q.trim().toLowerCase();
     const L = (car ? C.vehicles : C.objects).filter(x => q ? `${x.name} ${x.make || ''} ${car ? '' : tr(x.name)}`.toLowerCase().includes(q) : (x.kind || x.group) === S.group);
     const size = b => `${nf.format(Math.round((b[3] - b[0]) * 10) / 10)} × ${nf.format(Math.round((b[4] - b[1]) * 10) / 10)} × ${nf.format(Math.round((b[5] - b[2]) * 10) / 10)} m`;
-    const f = $('[data-mb-found]'), n = $('[data-mb-n]');
+    const f = $('[data-mb-found]'), n = $('[data-mb-n]'), big = $('[data-mb-big]');
+    if (big) big.hidden = car || !!q || S.group !== 'big';
     if (n) n.textContent = car ? (L.length === 1 ? '1 vehicle' : `${nf.format(L.length)} vehicles`) : L.length === 1 ? '1 object' : `${nf.format(L.length)} objects`;
     if (f) f.innerHTML = L.length ? L.map(x => `<button type="button" class="mb-tile" data-mb="add" data-k="${esc(x.k)}"><span class="mb-pic${car ? ' is-car' : ''}">${car ? o.carPic(x.k.slice(2)) : propPic(x.k)}</span><b${car ? ' data-no-i18n' : ''}>${esc(x.name)}</b><small data-no-i18n>${car ? esc(x.make) : size(x.box)}</small></button>`).join('') : `<p class="st-note">Nothing found.</p>`;
   }
@@ -636,7 +708,7 @@ export function createBuilder(o) {
         ${L.length ? btn('copyit', 'copy', 'Copy') : ''}${one?.g && S.items.filter(x => x.g === one.g).length > 1 ? btn('piece', 'cube', 'Select the whole piece') : ''}${at >= 0 ? (at ? btn('earlier', '', 'One earlier') : '') + (at < S.race.gates.length - 1 ? btn('later', '', 'One later') : '') : ''}${btn('del', 'trash', 'Remove')}</div>
       ${one ? `<p class="mb-lab">Add another one</p><div class="mb-row mb-duo">${[['ahead', 'In front'], ['behind', 'Behind'], ['left', 'Left'], ['right', 'Right'], ['top', 'On top']].map(([k, n]) => btn('next', '', n, `data-to="${k}"`)).join('')}</div>` : ''}
       ${p ? `<div class="mb-nums">${num('p', 0, 'X (east)', p[0], 0.1)}${num('p', 1, 'Y (north)', p[1], 0.1)}${num('p', 2, 'Z (height)', p[2], 0.1)}${one ? num('r', 2, 'Heading', one.r[2], 1) + num('r', 0, 'Slope', one.r[0], 1) + num('r', 1, 'Lean', one.r[1], 1) : ''}</div>` : ''}
-      ${L.length ? `<label class="mb-check"><input type="checkbox" data-mb-fixed ${allFixed ? 'checked' : ''}><span>Fixed in place</span></label><p class="st-note">${L.some(x => isCar(x.k)) ? 'Leave this off for a vehicle you want to drive.' : 'Fixed pieces stay in the air and don’t move when hit.'}</p>` : ''}`;
+      ${L.length ? `<label class="mb-check"><input type="checkbox" data-mb-fixed ${allFixed ? 'checked' : ''}><span>Fixed in place</span></label><p class="st-note">${L.some(x => isCar(x.k)) ? 'Leave this off for a vehicle you want to drive.' : 'Fixed pieces stay in the air and don’t move when hit.'}</p>` : ''}${L.some(x => thing.get(x.k)?.tracked) ? `<div class="w3e-note is-warn mb-tracked">${ic('sign-caution')}<div><p>With a military tracker</p><p class="st-note">On a PS5, a placed Valkyrie and a placed Cargobob brought five stars as soon as the engine ran. The tracker can’t be taken out of a placed vehicle.</p><p class="st-note">To use one in peace, keep it in a garage and choose Remove tracker there.</p></div></div>` : ''}`;
   }
   function drawRest() {
     $('[data-mb="undo"]').disabled = !S.undo.length; $('[data-mb="redo"]').disabled = !S.redo.length;
@@ -646,7 +718,8 @@ export function createBuilder(o) {
     for (const b of el.querySelectorAll('[data-mb-sec]')) { const on = b.dataset.mbSec === S.sec; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('is-on', on); }
     for (const x of el.querySelectorAll('[data-sec]')) x.hidden = x.dataset.sec !== S.sec;
     $('[data-mb-count]').innerHTML = `<span>Placed</span> <b>${S.items.length}</b> / ${LIM.maxItems} · <span>Vehicles</span> <b>${cars()}</b> / ${LIM.maxVehicles}`;
-    $('[data-mb-start]').innerHTML = `<h4 class="st-gh">Start the game here</h4><p class="st-note">${S.start ? 'The save loads you in at the yellow figure.' : 'Load in on your build instead of where you saved. Select the piece you want to stand on first.'}</p>
+    const many = $('[data-mb-many]'); many.hidden = S.items.length <= TRIED;
+    $('[data-mb-start]').innerHTML = `<h4 class="st-gh">Start the game here</h4><p class="st-note">${S.start ? 'The save asks for the yellow figure. In our tests on a PC the game picked a street or your own car near it, a few metres to about 400 m away.' : 'Load in on your build instead of where you saved. Select the piece you want to stand on first.'}</p>
       ${S.start && S.start[2] - floor(S.start[0], S.start[1]) > 5 ? '<p class="st-note">This is above the ground. In our tests the game put the player on the ground below instead, so start on the ground and build a ramp, or park a helicopter next to you.</p>' : ''}
       <div class="mb-row mb-duo is-one"><button type="button" class="st-chip" data-mb="start">${ic('flag')}<span>${S.start ? 'Move the start here' : 'Start here'}</span></button>${S.start ? `<button type="button" class="st-chip" data-mb="nostart">${ic('x')}<span>Load in where I saved</span></button>` : ''}</div>`;
     const list = $('.mb-all'), y = list ? list.scrollTop : 0;
@@ -671,7 +744,8 @@ export function createBuilder(o) {
   });
   el.addEventListener('input', e => {
     const t = e.target;
-    if (t.matches('[data-mb-q]')) { S.q = t.value; $('.mb-kind').hidden = !!S.q.trim(); drawFound(); }
+    if (t.matches('[data-mb-rq]')) { S.rq = t.value; $('[data-mb-races]').innerHTML = raceList(); }
+    else if (t.matches('[data-mb-q]')) { S.q = t.value; $('.mb-kind').hidden = !!S.q.trim(); drawFound(); }
     else if (t.matches('[data-mb-val]')) S.vals[t.dataset.mbVal] = t.value;
   });
   el.addEventListener('change', e => {
@@ -684,6 +758,7 @@ export function createBuilder(o) {
     }
     else if (t.matches('[data-mb-ramps]')) S.ramps = Math.min(mostRamps(), Math.max(1, Math.round(Number(t.value)) || 1));
     else if (t.matches('[data-mb-goto]')) { if (t.value) go(t.value); t.value = ''; view?.canvas.focus({preventScroll: true}); }
+    else if (t.matches('[data-mb-mapkind]')) { mapKind = t.value; drawLib(); $('[data-mb-mapkind]')?.focus(); $('[data-mb-lib]')?.scrollTo?.(0, 0); }
     else if (t.matches('[data-mb-group]')) { S.group = t.value; drawFound(); $('[data-mb-lib]')?.scrollTo?.(0, 0); }
     else if (t.matches('[data-mb-step]')) S.step = Number(t.value);
     else if (t.matches('[data-mb-turn]')) S.turn = Number(t.value);
@@ -760,7 +835,7 @@ export function createBuilder(o) {
     carried = true; setTimeout(() => { carried = false; }, 0);
     const p = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY) === view?.canvas ? view.at(e.clientX, e.clientY) : null;
     if (!p) return;
-    const at = {x: r2(p.x), y: r2(p.y), z: floor(p.x, p.y)};
+    const at = {x: r2(p.x), y: r2(p.y), z: view.real ? p.z : floor(p.x, p.y)};
     if (c.piece) addPiece(c.piece, at); else addThing(c.k, at);
     view.canvas.focus({preventScroll: true});
   };
@@ -775,16 +850,18 @@ export function createBuilder(o) {
       const assets = o.assets(), dataP = tm.loadData('map/'), m3 = import('./builder3d.js');
       const races = fetch('map/races.json').then(x => x.ok ? x.json() : null).catch(() => null);
       D = await dataP; V3 = await m3;
-      const j = await races; if (j?.format === 'sg-races/1') { RACES = j.races; if (S.tab === 'race') drawLib(); }
+      const j = await races; if (j?.format === 'sg-races/2') { RACES = j.races; if (S.tab === 'race') drawLib(); }
       if (gone) return;
       view = await V3.createView(box, {D, assets, look: S.look, keepFrame: o.keepFrame, on: {drag,
         pick(id, more, at) { if (S.lay && (id === null || typeof id === 'number')) { if (at) lay(at); return; } if (id === null) { if (!more) S.sel = new Set(); } else { S.sec = 'sel'; if (more) { if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id); } else S.sel = new Set([id]); } draw(); },
         moved(far) { $('[data-mb-hint]').hidden = !(S.lay || (far && S.game === null && !S.driving)); const b = $('[data-mb="whole"]'); if (b.getAttribute('aria-pressed') !== String(far)) b.setAttribute('aria-pressed', String(far)); },
-        ground(x, y) { view.look(x, y, floor(x, y), view.far() ? 110 : Math.min(view.distance(), 110)); },
+        ground(x, y, z) { view.look(x, y, z ?? floor(x, y), view.far() ? 110 : Math.min(view.distance(), 110)); },
         loading(n) { $('[data-mb-load]').hidden = !n; },
+        look: showLook,
         lost() { say('The 3D view stopped. Close the builder and open the tab again to bring it back.'); }}});
       if (gone) { view.dispose(); return; }
       box.querySelector('.mb-wait')?.remove();
+      $('[data-to="real"]').hidden = !view.hosted; showLook(view.style);
       view.canvas.setAttribute('role', 'application');
       view.canvas.setAttribute('aria-label', 'Your build in 3D');
       const b = S.items.length ? span(S.items) : null, m = b && middle(S.items);

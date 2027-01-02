@@ -41,7 +41,7 @@ def between(text, start, end):
 
 
 # the page's code, as it is in ui/app.js: the Edit step, the card, the save picked on arrival, the clicks
-PANEL = between(JS, '  function returnPanel(s) {', '\n  function viewConnect()')
+PANEL = between(JS, '  function returnPanel(s) {', '\n  const pcLocalChoice = ') + '\n'
 VIEW = between(JS, '  function viewEdit() {', '\n  // the home of the Edit step')
 RECOVER = between(JS, '  function recoverIntoSlot(file, slot, selectionId) {', '\n  // an earlier download')
 WAIT = between(JS, '  function returnWait(file) {', '  function returnAwaited(st) {')
@@ -60,6 +60,7 @@ const env = {
   running: () => false, mustSignIn: () => false, goSignIn: () => log.push(['signin']), otherPlatform: () => false,
   pendingDec: s => !!s?.decrypt, slotOf: f => (env.S.state?.slots || []).find(s => s.file === f),
   sortedSlots: st => [...(st.slots || [])].sort((a, b) => (b.file === 'sdimg_sce_sdmemory') - (a.file === 'sdimg_sce_sdmemory') || b.file.localeCompare(a.file)),
+  openOrder: st => env.sortedSlots(st),
   slotLabel: n => n === 'memory.dat' ? 'Autosave' : `Manual save ${Number(n.slice(4)) + 1}`,
   isAuto: s => s.inner === 'memory.dat', label: s => s.inner,
   slotTag: s => `<span class="slot-tag">${env.slotLabel(s.inner)}</span>`, slotIdTag: s => `<span class="slot-id">${s.inner}</span>`,
@@ -192,7 +193,7 @@ log.length = 0; api_.click('attach-local', btn()); out.log = log.slice();
         self.assertNotIn('rf-offer', panel)
         self.assertIn('disabled', attach_button(panel))
         # the Autosave first, then the manual saves, as the save row orders them
-        self.assertLess(panel.index('data-file="%s"' % AUTO), panel.index('data-file="sdimg_SAVEDATASARC0002"'))
+        self.assertGreater(panel.index('data-file="%s"' % AUTO), panel.index('data-file="sdimg_SAVEDATASARC0002"'))   # 1.71.0: the Autosave last
         self.assertEqual((o['target'], o['slot']), ('sdimg_SAVEDATASARC0002', 'sdimg_SAVEDATASARC0002'))
         self.assertIn('data-file="sdimg_SAVEDATASARC0002" aria-pressed="true"', o['picked'])
         self.assertNotIn('disabled', attach_button(o['picked']))
@@ -254,7 +255,7 @@ class Texts(unittest.TestCase):
         self.assertIn("'Replace the Autosave with your file?'", PANEL)
 
     def test_every_new_text_in_14_languages_without_dashes(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for code, table in LANGS.items():
             for k in NEW:
                 self.assertIn(k, table, (code, k[:40]))

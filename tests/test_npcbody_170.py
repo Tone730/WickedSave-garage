@@ -59,7 +59,7 @@ class Data(unittest.TestCase):
         self.assertLessEqual({'a392aad2', '9489247f'}, {k for k, _ in p['face']})
         self.assertLessEqual({k for k, _ in p['worn']}, set(L.ALL_CACHE))
         own, = N.of(p)
-        self.assertEqual(own['missing'], ['lower'])            # the skirt: its drawing data is made by the game only
+        self.assertEqual(own['missing'], [])                   # the skirt too, since 1.71.0 (charlookscachem.py)
         self.assertIn('e8f0c5e0', {e['hash'] for e in own['custom']})
 
 
@@ -110,7 +110,7 @@ class Outfits(unittest.TestCase):
         own = L.read(b)['characters'][who]['own']
         x, _ = L.apply(b, {'experimental': True, who: {'preset': pid, 'custom': o['custom']}})
         self.assertNotEqual(x, b)
-        back = {k: v for k, v in own.items() if k in ('records', 'size', 'worn', 'barber', 'whole') and v is not None}
+        back = {k: v for k, v in own.items() if k in ('records', 'size', 'worn', 'barber', 'barberColour', 'whole') and v is not None}
         back['hashes'] = [[e['hash'], e['part']] + ([e['slot']] if e.get('slot') else []) for e in o['custom']]
         self.assertEqual(L.apply(x, {'experimental': True, who: {'restore': back}})[0], b)
 

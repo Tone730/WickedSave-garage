@@ -74,6 +74,7 @@ import heistrestart
 import kirkskunk
 import kylebuddy
 import cellerica
+import yasmanichain
 import socialposts
 
 FEATURE = 'storyFixes'
@@ -206,7 +207,7 @@ def read(b):
                       'makingGainz': None if records is None else f['until'] in records})
     fixes += [f for f in (moseslist.read_fix(s), moseslost.read_fix(s), wymancars.read_fix(s), wymanmissing.read_fix(s),
                           wymanpay.read_fix(s), heistrestart.read_fix(s), kirkskunk.read_fix(s), kylebuddy.read_fix(s),
-                          cellerica.read_fix(s), nextmission.read_fix(s)) if f]
+                          cellerica.read_fix(s), nextmission.read_fix(s), yasmanichain.read_fix(s)) if f]
     return {'feature': FEATURE, 'fixes': fixes, 'risk': 'experimental', 'chapter': list(ch) if ch else None}
 
 
@@ -241,9 +242,9 @@ def _sorted_unique(ids):
     return all(a < b for a, b in zip(ids, ids[1:]))
 
 
-def move_steps(b, gone, active, done, ok):
+def move_steps(b, gone, active, done, ok, undone=()):
     """b with the steps 'gone' out of the active list, 'active' in it (1 / 0) and 'done' in the finished list, each at
-    its sorted place (kirkskunk.py, cellerica.py). ok(save) must hold for the result. 'verify_failed' when the
+    its sorted place (kirkskunk.py, cellerica.py); 'undone' leave the finished list (wymancars.py). ok(save) must hold for the result. 'verify_failed' when the
     read-back finds anything else changed."""
     s = fl.Save(b)
     t = s.text(SEC)
@@ -255,7 +256,8 @@ def move_steps(b, gone, active, done, ok):
     gone = {_s32(x) for x in gone}
     new_cmds = {c[0]: bytes(t[c[3][0]:c[3][1]]) for c in cmds if c[0] not in gone}
     new_cmds.update({_s32(x): _record(keys, {'flow': x, 'activationCount': 1, 'triggeredResults': 0}) for x in active})
-    new_nodes = {n[0]: bytes(t[n[1][0]:n[1][1]]) for n in nodes}
+    undone = {_s32(x) for x in undone}
+    new_nodes = {n[0]: bytes(t[n[1][0]:n[1][1]]) for n in nodes if n[0] not in undone}
     new_nodes.update({_s32(x): b'{"%s":%d}' % (K_ID.encode(), _s32(x)) for x in done})
     cmds_e, nodes_e = fl.value_end(t, cmds_s), fl.value_end(t, nodes_s)
     new = fl.splice(t, nodes_s, nodes_e, b'[' + b','.join(new_nodes[k] for k in sorted(new_nodes)) + b']')
@@ -263,7 +265,7 @@ def move_steps(b, gone, active, done, ok):
     # read back: the old lists with exactly these steps moved, sorted, and every byte around them the same
     c2, n2, got_cmds, got_nodes = _lists(new)
     want_cmds = sorted([(c[0], c[1], c[2]) for c in cmds if c[0] not in gone] + [(_s32(x), 1, 0) for x in active])
-    want_nodes = sorted([n[0] for n in nodes] + [_s32(x) for x in done])
+    want_nodes = sorted([n[0] for n in nodes if n[0] not in undone] + [_s32(x) for x in done])
     if [(c[0], c[1], c[2]) for c in got_cmds] != want_cmds or [n[0] for n in got_nodes] != want_nodes or c2 != cmds_s \
             or new[:c2] != t[:cmds_s] or new[fl.value_end(new, c2):n2] != t[cmds_e:nodes_s] or new[fl.value_end(new, n2):] != t[nodes_e:]:
         raise fl.FeatureError('verify_failed')
@@ -293,7 +295,8 @@ def apply(b, choice):
             continue
         if val is not True:
             raise fl.FeatureError('bad_request')
-        other = {m.KEY: m for m in (moseslist, moseslost, wymancars, wymanmissing, wymanpay, heistrestart, kirkskunk, kylebuddy, cellerica, nextmission)}.get(key)
+        other = {m.KEY: m for m in (moseslist, moseslost, wymancars, wymanmissing, wymanpay, heistrestart, kirkskunk, kylebuddy, cellerica,
+                                   nextmission, yasmanichain)}.get(key)
         if other:
             b, done = other.apply(b)
             first += done

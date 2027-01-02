@@ -225,13 +225,13 @@ class Page(unittest.TestCase):
         self.assertIn('tick only User data and untick Console Settings, then send again.', after[:after.index('\n    }') if '\n    }' in after else 1500])
 
     def test_the_job_box_says_user_data_only_while_the_ps5_is_on_data_transfer(self):
-        box = JS[JS.index("${job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) && !noFiles"):]
-        box = box[:box.index("` : ''}")]
+        box = JS[JS.index("...(job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) && !noFiles"):]
+        box = box[:box.index("`]] : [])")]
         self.assertIn('<div class="callout danger user-data-only" role="note"><strong>${USER_DATA_ONLY}</strong>', box)
         self.assertLess(box.index('USER_DATA_ONLY'), box.index('NO_POWER'))
 
     def test_every_text_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for f in LANGS:
             d = json.loads(f.read_text(encoding='utf-8'))
             for text in CARD:

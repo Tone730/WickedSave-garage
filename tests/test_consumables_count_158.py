@@ -221,7 +221,7 @@ class GameSaves(unittest.TestCase):
                                      [(y['key'], 0 if y['id'] == x['id'] else y['value']) for y in r[who]['consumables']])
                     self.assertEqual(inv(out, 1 - n), inv(b, 1 - n))          # the other character as it was
                     item = int(x['id'], 16)
-                    o_rows = [(g, p, i, s, q, e) for g, p, i, s, q, e in TC.main_rows(b, n)[0] if not (i & fl.M32 == item and s == C.POCKET)]
+                    o_rows = [(g, p, i, s, q, e) for g, p, i, s, q, e in TC.main_rows(b, n)[0] if not (i & fl.M32 == item and s == C.SLOT.get(item, C.POCKET))]
                     self.assertEqual(TC.main_rows(out, n)[0], o_rows)           # every other row of the main list as it was
                     back, blog = savedit.apply(out, {'consumables': {who: {x['id']: x['value']}}})
                     self.assertTrue(blog[0]['added'])
@@ -316,6 +316,7 @@ const rcCount = () => 0, rcEdit = () => ({}), ggCount = () => 0, ggEdit = () => 
 const ttCount = () => 0, ttKey = () => '', bbCount = () => 0, bbEdit = () => ({}), nlCount = () => 0, nlEdit = () => ({});
 const clCount = () => 0, clEdit = () => ({}), mcCount = () => 0, mcEdit = () => ({}), mcKey = () => '';
 const eyeCount = () => 0, eyeEdit = () => ({});   // eye colour (1.67.0, eyecolour.py), not staged here
+const gcCount = () => 0, gcEdit = () => ({});   // colours of clothes (1.71.0, garmentcolour.py), not staged here
 const fsEdit = () => null;   // the fursuit (fursuit.py), not staged here
 const ndCount = () => 0, ndEdit = () => ({}), nwCount = () => 0, nwEdit = () => ({});   // clothes worn over an NPC look (1.60.0, npcdress.py), not staged here
 const scCount = c => (Array.isArray(c?.bankRows) ? c.bankRows.length : 0);
@@ -418,7 +419,7 @@ class Wiring(unittest.TestCase):
         self.assertIn(whole, js)
         keys.append(whole)
         files = {c: json.loads((ROOT / 'ui' / 'i18n' / (c + '.json')).read_text(encoding='utf-8')) for c in LANGS}
-        self.assertEqual(len(list((ROOT / 'ui' / 'i18n').glob('*.json'))), 16)
+        self.assertEqual(len(list((ROOT / 'ui' / 'i18n').glob('*.json'))), 17)
         for c, d in files.items():
             for k in keys + ['How many', 'Remove', 'Max', 'Undo', 'Maxed out']:
                 self.assertTrue(d.get(k) and (d[k] != k or k == 'Max'), (c, k))

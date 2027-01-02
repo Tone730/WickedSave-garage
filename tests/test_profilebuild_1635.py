@@ -130,7 +130,7 @@ class Source(unittest.TestCase):
             "{tab: 'garage', ga: 'share', find: 'Share a whole build'}],", JS)
 
     def test_every_new_text_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for text in NEW:
             for code, d in LANGS.items():
                 self.assertTrue(d.get(text), f'{code}: {text}')

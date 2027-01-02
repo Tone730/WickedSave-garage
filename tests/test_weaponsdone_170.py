@@ -58,7 +58,7 @@ class Page(unittest.TestCase):
         return json.loads(nodescript.run(['node', '-e', src], capture_output=True, text=True, check=True).stdout)
 
     def test_the_button_closes_when_nothing_is_left_to_mark(self):
-        i = JS.index('  function compParts(s) {')
+        i = JS.index('  const fishRow = ')
         src = JS[i:JS.index('    // map discoveries: shop and place categories', i)] + 'return comp; }'
         types = [{'group': 'weapons', 'discovered': 216, 'candidates': 228, 'missingSeen': 0, 'missingNamed': 12},
                  {'group': 'weapons', 'discovered': 178, 'candidates': 228, 'missingSeen': 38, 'missingNamed': 12}]
@@ -71,15 +71,15 @@ class Page(unittest.TestCase):
         self.assertIn('>Mark all discovered', part)
         self.assertNotIn('disabled', part)
 
-    def test_a_full_garage_names_its_free_parking(self):
-        i = JS.index('      const parkFree = grp.main')
+    def test_a_full_garage_does_not_point_to_its_parking(self):
+        """1.71.0 (GitHub #908, #912): cars on parking spots froze or crashed the game, so the full garage no longer says to
+        use one (1.70.0 did)."""
+        i = JS.index('      const lists = (x, spots, items) => {')
         src = JS[i:JS.index('      const body = mainItems.length', i)]
-        for car, want in ((None, True), ({'key': 'x'}, False)):
-            got = self.run_js("const T = x => x, esc = x => x, ic = () => '', exp = true, qWords = [], main = {kind: 'garage'};"
-                              "const grp = {main, parkLists: [[{ambient: true}, [{car: %s}]]]};\n%s\nconsole.log(JSON.stringify(lists(main, [{car: {}}], ['car'])))"
-                              % (json.dumps(car), src))
-            self.assertIn('This garage is full.', got)
-            self.assertEqual('Or use one of its free parking spots below.' in got, want)
+        got = self.run_js("const T = x => x, esc = x => x, ic = () => '', exp = true, qWords = [], main = {kind: 'garage'};"
+                          "const grp = {main, parkLists: [[{ambient: true}, [{car: null}]]]}, parkFree = true;\n%s\nconsole.log(JSON.stringify(lists(main, [{car: {}}], ['car'])))" % src)
+        self.assertIn('This garage is full.', got)
+        self.assertNotIn('parking', got)
 
 
 if __name__ == '__main__':

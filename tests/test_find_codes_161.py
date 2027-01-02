@@ -21,7 +21,7 @@ NEW = ['Open a save someone sent you', 'Import this car code', 'Use this outfit 
        'Opens Import a shared outfit with the code in the box. Nothing changes until you read it and put the outfit in.',
        'Clothes, hair, guns and other characters’ pieces, in Add by item code.', 'Searches Add a car for this model.',
        'An NPC by its model hash, in Player model swap. Experimental.',
-       'Paste a car code, an outfit code or an item hash to see where it goes.',
+       'Got a code from somebody? Paste it here to see where it goes.',
        'Already have a save file on this computer? Open it here.',
        'For an Xbox, choose Xbox above and use the Xbox page’s own Open a save from this computer.']
 
@@ -52,11 +52,12 @@ const HELP = [['connect', 'Connecting and pairing', 'console', 0, [['not-listed'
 const kind = q => { const c = findCode(q); return c ? [c.kind, c.code] : null; };
 const top = (q, n = 3) => findResults(q).slice(0, n).map(e => e.t);
 const codes = ['SGV2-ABCDE-12345', ' sgv1-0f3k ', 'SG2-L-7Q2MZ-K', 'SG2-J-00000', 'SG1-L-ABC', 'SG1-J-x', '0x0DB60FAF', 'd0ca3df5',
-  'SGV3-ABC', 'SGV2-', 'SG2-X-ABC', 'SG2-L-', 'SG3-L-ABC', 'SGP3-ABCDE', 'SGBODY1-0a0b0c0d', '0x123', '0x0DB60FAFF', 'zzzzzzzz',
+  'SGV3-ABC', 'SGV2-', 'SG2-X-ABC', 'SG2-L-', 'SG3-L-ABC', 'SGP4-ABCDE', 'SGBODY1-0a0b0c0d', '0x123', '0x0DB60FAFF', 'zzzzzzzz',
   '0x0DB6 0FAF', '', '   ', 'money', 'add car', 'x'.repeat(30000), 'SGV2-' + 'A'.repeat(30000)];
 const out = {kinds: codes.map(kind)};
 const res = q => findResults(q).map(e => ({t: e.t, go: e.go, code: e.code || ''}));
 out.car = res('SGV2-ABCDE-12345'); out.outfit = res('SG2-J-00000'); out.hash = res('0x0DB60FAF').slice(0, 4);
+out.presets = ['SGP3-B7KAN-143MW-A9718', 'SGT3.abcd1234', 'sgp2-AbCdEf'].map(res); out.lock = top('another device using my save');
 out.junk = res('SGV3-ABC').filter(e => e.code).length + res('0x123').filter(e => e.code).length;
 for (const q of ['friend', 'modded', 'someone sent', 'another save', 'other person’s save', "someone else's save"]) out['s:' + q] = top(q);
 for (const q of ['slider', 'body shape', 'muscles', 'thick', 'bigger', 'curvy']) out['b:' + q] = top(q);
@@ -84,6 +85,12 @@ console.log(JSON.stringify(out));"""
         self.assertEqual(len(car), 1)                                   # a share code is nothing else
         self.assertEqual(car[0]['t'], 'Import this car code')
         self.assertEqual(car[0]['go'], {'tab': 'garage', 'ga': 'share', 'find': 'Import a shared car', 'paste': {'vsh': 'SGV2-ABCDE-12345'}})
+
+    def test_a_preset_code_says_what_it_is(self):                       # 1.71.0 (akula_331 on Discord)
+        for p in self.out['presets']:
+            self.assertEqual([e['t'] for e in p], ['This is a preset code, not a car code'])
+            self.assertEqual(p[0]['go'], {'tab': 'garage', 'ga': 'studio', 'stcat': 'presets'})
+        self.assertIn('Another device is using this save right now', self.out['lock'])
 
     def test_outfit_code_points_to_import_with_the_code(self):
         o = self.out['outfit']
@@ -148,10 +155,10 @@ class FindStatic(unittest.TestCase):
         self.assertIn('<span class="sgpm-sub">Already have a save file on this computer? Open it here.</span>', card)
         self.assertIn('For an Xbox, choose Xbox above and use the Xbox page’s own Open a save from this computer.', card)
         self.assertIn('Find a feature', JS)
-        self.assertIn('<span>Paste a car code, an outfit code or an item hash to see where it goes.</span>', JS)
+        self.assertIn('<span>Got a code from somebody? Paste it here to see where it goes.</span>', JS)
 
     def test_every_new_text_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for text in NEW + KW:
             self.assertNotIn('—', text)
             self.assertIn(text, JS)

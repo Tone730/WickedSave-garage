@@ -109,14 +109,35 @@ LOOKS = (
     ('akane', 5, 0x06e1588a, 'Anime Akane',
      'the anime wrap (livery part 31c04842: four anime stickers), street rims (rim_street_020): the car parked at a '
      'house in the Keys; the game keeps it as OriginalPresets 06e1588a (a player\'s share code, Discord request, 1.57.0)'),
+    ('patriot3', 14, None, "Army '92 Patriot, worn",
+     'the worn army paint with rusty wheels, the one parked at Mile Zero: a player registered it in the game and sent '
+     'the record of his car, whose 149 parts are this configuration\'s (1.71.0)'),
+    ('patriot3', 2, J('patriot3_noose'), "N.O.O.S.E. '92 Patriot",
+     'the black Patriot with the N.O.O.S.E. livery on its doors (part 90fcad07): configuration 2 with the parts of a '
+     'player\'s car, whose letters show on his PS5 (1.71.0; GitHub #840)'),
+    ('patriot3', 9, None, "Military Police '92 Patriot",
+     'the tan army Patriot with the Military Police livery (part cd68d39e), without the roof gun (1.71.0; GitHub #840)'),
+    ('coquette4', 9, None, 'Purple Coquette D10',
+     'purple with carbon badges, door handles and spoiler, its own split five spoke rims, a supercharger and red exhaust '
+     'flames: the only purple one of the 16 that has wheels of its own (1.71.0; psykokwak1313 on Discord asked for the one '
+     'from a street event he missed. That this is the event\'s car isn\'t proven)'),
 )
 # looks that are not a body kit (no body_kit part to check): the Comet S2 hardtop's roof, the pig Impaler's roof and
 # plow, the Anime Akane's livery
-NOT_KIT = ('comet7', 'impaler5', 'akane')
-# a look's own part that only its configuration of the model has: the Anime Akane's anime livery
-FEATURE = {('akane', 5): 0x31c04842}
+NOT_KIT = ('comet7', 'impaler5', 'akane', 'patriot3', 'coquette4')
+# a look's own part that only its configuration of the model has: the Anime Akane's anime livery, the purple Coquette's rims
+FEATURE = {('akane', 5): 0x31c04842, ('coquette4', 9): J('rim_highend_022')}
 # looks first found through a player's own save: (model, configuration) -> where from
-FROM_SAVE = {('akane', 5): "a car share code dangar._. (Discord) took from their own save, 10 Dec 2026"}
+FROM_SAVE = {('akane', 5): "a car share code dangar._. (Discord) took from their own save, 10 Dec 2026",
+             ('patriot3', 14): "the car file ColdRamenTPM took from his own save, 28 Dec 2026",
+             ('patriot3', 2): "the car code vexxdone (Discord) shared with a picture from his PS5, 30 Dec 2026"}
+# parts of a configuration a player's own car of it doesn't have: the car goes in as the player's is
+SAVED_WITHOUT = {('patriot3', 14): {0x0af7f3ef, 0xf5688842},
+                 ('patriot3', 2): {0x1296d630, 0xafe03950, 0x0baf33d1, 0x94dd81f3, 0x008b11db, 0x5f5efe78, 0xf9c270bb,
+                                   0x94b4b4bc}}
+# parts a player's own car has beside its configuration's: every one is in the model's own data (configurations, mods or
+# part groups). His body protection (f9951ee2), which he added himself, stays out
+SAVED_WITH = {('patriot3', 2): (0x90fcad07, 0x6f2fdc35, 0x73070847, 0x16f1ee64, 0xe04db9f2, 0x2b2c47f5, 0xf3228b66)}
 BODY_KIT = J('body_kit')
 # MISSION (1.55.0): the game's mission versions offered as looks of their base model: (variant hash, base model, what it
 # is or None). The variant's display name (the '70 Reclaimer Tow) or a standout recipe of the same parts (the Speedy
@@ -169,12 +190,23 @@ def has_record(mh):
     return mh in garagestock.STOCK or mh in garagedata.DONORS
 
 
+# An edition car no record source has: the configuration the game itself gives, the preset it writes in the row, and the
+# parts of the configuration that no owned one holds. The Kit Car (1.71.0): the record of a save never edited (Data-Spirit,
+# GitHub #905) is configuration 1 less these three, part for part; a second player's own Kit Car has 129 of them, the rest
+# changed at the mod shop, and the same preset.
+EDITION_STOCK = {'wymankitcar': (1, 0x59445280, {0xdfa36f0a, 0x2ce9067e, 0x8b1ea617})}
+# A truck Save Garage adds although no save had one in a garage (1.71.0; blufromspace, lividkilla66, k3rf3r and roman022_ on
+# Discord: without a parts record nothing on it can be changed). Configuration 2 is the one with the pickup bed.
+TRUCK_STOCK = {'guardiantx2': 2}
+
+
 def build_stock(V):
     out = []
     for mh, m in garage.MODELS.items():
-        if has_record(mh) or not m['name'] or m['tag'] == 'edition' or mh in garage.HELD_BACK or m['name'] in STOCK_SKIP:
+        if has_record(mh) or not m['name'] or m['tag'] == 'edition' and m['name'] not in EDITION_STOCK \
+                or mh in garage.HELD_BACK or m['name'] in STOCK_SKIP:
             continue
-        if m['tag'] == 'garage_unseen' and m['class'] not in STOCK_CLASSES_UNSEEN:
+        if m['tag'] == 'garage_unseen' and m['class'] not in STOCK_CLASSES_UNSEEN and m['name'] not in TRUCK_STOCK:
             continue
         if m['tag'] == 'garage_seen' and m['class'] in NO_GARAGE or m['gameClass'] in ('VC_BOAT', 'VC_TRAIN'):
             continue
@@ -182,15 +214,16 @@ def build_stock(V):
         if v is None or '%08x' % mh != v['model_hash'] or not v['configurations']:
             continue
         n = next((i for i, c in enumerate(v['configurations']) if not any('_dmg_' in p for p in c['parts'])), None)
+        n, preset, never = EDITION_STOCK.get(m['name'], (TRUCK_STOCK.get(m['name'], n), 0, ()))
         if n is None:
             continue
         names = v['configurations'][n]['parts']
         raw = [part_hash(p) for p in names]
         if len(set(raw)) != len(raw):
             raise SystemExit('%s %d: repeated part' % (m['name'], n))
-        words = words_of(names)
+        words = [w for w in words_of(names) if w not in never]
         spec = J(m['name'] + '_base_spec')
-        out.append({'kind': 'stock', 'model': mh, 'spec': spec, 'config': 0, 'preset': 0, 'source': 'gamedata',
+        out.append({'kind': 'stock', 'model': mh, 'spec': spec, 'config': 0, 'preset': preset, 'source': 'gamedata',
                     'words': len(words), 'bytes': 42 + 4 * len(words) + 12 + garage.PLATE_LEN + 12, 'upgrades': (),
                     'note': "the game's configuration %d of the model (vehicle data)" % n, 'configNumber': n,
                     'parts_hex': struct.pack('<%dI' % len(words), *words).hex()})
@@ -217,7 +250,12 @@ def build_looks(V):
             if [i for i, c in enumerate(V[name]['configurations']) if w in map(part_hash, c['parts'])] != [n]:
                 raise SystemExit('%s %d: part %08x is not its own' % (name, n, w))
         key = preset if preset is not None else J('%s_config_%d' % (name, n))
-        parts = words_of(names)
+        parts = tuple(w for w in words_of(names) if w not in SAVED_WITHOUT.get((name, n), ()))
+        more = SAVED_WITH.get((name, n), ())
+        own = model_data(V[name]) | {part_hash(c['part']) for g in V[name].get('part_groups') or () for x in g for c in x['choices']}
+        if set(more) & set(parts) or not set(more) <= own:
+            raise SystemExit('%s %d: an added part it has already, or not in its data' % (name, n))
+        parts += more
         for (m2, p2), r2 in BASE.items():
             if m2 == mh and tuple(r2['parts']) == parts:
                 raise SystemExit('%s %d: offered already as %s' % (name, n, r2['name']))
@@ -310,7 +348,8 @@ def build_mission(V, VALL, recipes_path, offered, stock):
         src = garagestock.STOCK.get(mh) or garagedata.DONORS.get(mh) or stock.get(mh)
         if v is None or v.get('model_info') is not None or not v['configurations']:
             raise SystemExit('%08x: not a mission version in the vehicle data' % vh)
-        if not m or m['name'] != base or m['class'] in NO_GARAGE or m['tag'] == 'edition' or mh in garage.HELD_BACK:
+        if not m or m['name'] != base or m['class'] in NO_GARAGE or m['tag'] == 'edition' and m['name'] not in EDITION_STOCK \
+                or mh in garage.HELD_BACK:
             raise SystemExit('%08x: base %s is not a car a garage holds' % (vh, base))
         if not src or src['spec'] & 0xffffffff != J(base + '_base_spec'):
             raise SystemExit('%08x: no record of %s under its base spec' % (vh, base))

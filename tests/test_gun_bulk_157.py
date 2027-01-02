@@ -1,6 +1,6 @@
 """Add all for one gun, and what Reset leaves, 1.57.0 (zymdog, Discord thread 1580418976624672789, Save Garage 1.56.0).
 
-After Add all in this category for several guns (Wardrobe and gear, Weapon parts) the game crashed, the gun's panel
+After Add all in this category for several guns (Clothes and outfits, Weapon parts) the game crashed, the gun's panel
 said "Not as the game writes it", and the crash with the Fairview Kalinga .50 (the Deagle) stayed after Reset to the
 standard kit. What was found:
 - items.apply wrote every pick: on the Kalinga .50 its standard kit and all three variants (Gil's, Convict, Black Eagle
@@ -250,7 +250,7 @@ class Page(unittest.TestCase):
                 'This marks each one as not owned again, as the game keeps a variant nobody has.',
                 'Reset and Remove do it themselves from now on.')
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for f in files:
             d = json.loads(f.read_text('utf-8'))
             for k in keys:

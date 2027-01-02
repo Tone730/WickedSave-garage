@@ -158,7 +158,8 @@ class RearTintNone(unittest.TestCase):
         # the stock entry is None for the tail light tint: the Mod shop (its list and its names) and both studios
         # (1.70.0: the first studio says None for the add-on lists that can be left empty too, stCanOff)
         self.assertEqual(APP.count("T(sl.slot === 'light_tint_rear' ? 'None' : 'Factory')"), 2)
-        self.assertEqual(APP.count("T(sl.slot === 'light_tint_rear' || stCanOff(sl) ? 'None' : 'Factory')"), 2)
+        self.assertEqual(APP.count('T(stOffName(sl))'), 2)
+        self.assertIn("'Same as the front rims' : sl.slot === 'light_tint_rear' || stCanOff(sl) ? 'None' : 'Factory'", APP)
         self.assertEqual(APP.count("T(sl.slot === 'light_tint_rear' ? 'None' : 'Stock')"), 2)
         self.assertIn("(sl.slot !== 'light_tint_rear' || p !== 'ef849027' || p === cur)", APP)     # the studio's full list too
         self.assertIn("if (k === 'lr' && w != null && (w >>> 0) === 0xef849027) w = null;", APP)
@@ -183,7 +184,7 @@ assert.deepEqual(geOptions('f', front).map(o => o.p), ['23ec9125']);
 # ---------------------------------------------------------------- the words, in every language
 class Text(unittest.TestCase):
     def test_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for k in (PHOTO_TIP, 'costume cap', 'None'):
             self.assertNotIn('—', k)
             for lang, d in LANGS.items():

@@ -24,7 +24,7 @@ from test_backup_service import post  # noqa: E402
 
 APP = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
 HTML = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
-LANGS = ('ar', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
+LANGS = ('ar', 'cs', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
 
 
 def texts():
@@ -44,7 +44,7 @@ class Page(unittest.TestCase):
         cls.html, cls.texts = texts()
 
     def test_short_version_first(self):
-        self.assertLess(self.html.index('TL;DR'), self.html.index('In detail'))
+        self.assertLess(self.html.index('In short'), self.html.index('In detail'))
         self.assertIn('We don’t have your data.', self.texts)
         self.assertIn('Nobody asks for your PlayStation password.', self.texts)
 

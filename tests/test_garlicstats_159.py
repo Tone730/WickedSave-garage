@@ -329,6 +329,17 @@ class PageAsks(unittest.TestCase):
         self.assertIn('Or try another network, such as your phone’s hotspot.', stuck['steps'])
         self.assertEqual(plain['title'], 'GarlicSaves is up, but this request got no answer')
 
+    def test_an_address_that_cannot_be_looked_up(self):
+        # 1.71.0 (Discord, oxyro_reformed): curl 6 from GarlicSaves and from the backup, and the card said to wait
+        out = pc.node("""const gs = %s, card = (detail, g) => problemOf({code: 'garlic_unreachable', detail}, {garlicStats: g, priority: true});
+          console.log(JSON.stringify([card('network: backup service: curl 6', gs), card('network: curl: (6) Could not resolve host: garlicsaves.com', null),
+            card('network: backup service: curl 60', gs)]));""" % json.dumps({**STATS, 'closed': False}))
+        for c in out[:2]:
+            self.assertEqual(c['title'], 'This computer can’t find GarlicSaves on the internet')
+            self.assertIn('Or set the DNS server to 1.1.1.1 in this computer’s network settings.', c['steps'])
+            self.assertEqual(c.get('live') or [], [])
+        self.assertNotEqual(out[2]['title'], out[0]['title'])
+
     def test_a_failure_shows_what_it_did_before(self):
         out = self.run_page("""globalThis.answer = () => Promise.reject(new Error('request_failed'));
           (async () => { gsWant(true); console.log(JSON.stringify({asked, line: await later(() => gsLine()),
@@ -419,7 +430,7 @@ TEXTS = [t for x in TEXTS for t in ([x] if all(x in d for d in LANGS.values()) e
 
 class Languages(unittest.TestCase):
     def test_every_text_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         self.assertGreaterEqual(len(TEXTS), 17)
         for code, d in LANGS.items():
             for t in TEXTS:

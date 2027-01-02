@@ -24,7 +24,7 @@ EM = '—'
 STRINGS = [
     'Neutral', 'Daylight', 'Sunset', 'Neon night', 'Spotlight', 'Monochrome', 'Overcast', 'Pastel morning', 'Storm light', 'Poolside',
     'Plain', 'Gradient', 'Walk-in wardrobe', 'Transparent', 'Lighting mood', 'Backdrop', 'Extra lights', 'Photo mode',
-    'Lighting and backdrop', 'Real lights around the character.', 'Colour',
+    'Hair, make-up and lighting', 'Real lights around the character.', 'Colour',
     'The walk-in wardrobe needs Normal or High 3D quality.', 'The walk-in wardrobe isn’t available here yet.',
     'Loading the walk-in wardrobe…', 'The walk-in wardrobe couldn’t load. The plain backdrop is shown instead.',
     'Light {0}', 'Strength', 'Angle', 'Height', 'Remove light {0}', 'Up to {0}, on top of the mood.',
@@ -256,7 +256,7 @@ class Files(unittest.TestCase):
         self.assertNotIn(EM, css)
         body = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
         for sel in re.findall(r'(?m)^([^@{}\n][^{}]*)\{', body):
-            for part in sel.split(','):
+            for part in re.sub(r'\([^()]*\)', '', sel).split(','):            # not the commas inside :is(...)
                 part = part.strip()
                 if part and not part[0].isdigit() and part not in ('from', 'to'):
                     self.assertTrue(part.startswith('.wdx') or part.startswith('[dir="rtl"] .wdx'), part)
@@ -279,7 +279,7 @@ class Files(unittest.TestCase):
         for s in STRINGS:
             probe = s.split('{0}')[0].rstrip(', ') or s
             self.assertIn(probe[:20], src, s)
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for code, d in LANGS.items():
             if code == 'en':
                 continue

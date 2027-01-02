@@ -57,7 +57,7 @@ const platTag = p => `<span class="plat-tag">${p}</span>`, keysBody = () => '';
 const XBOX_FORMAT = ['xbox', 'victory', 'whiplash', 'pcport'];
 const pendingDec = s => !!s?.decrypt;
 let S = {detail: {}, found: null, enc: null, sendIntent: false};
-""" + line('  const slotLabel = name =>') + line('  const slotText = slot =>') + line('  const missionName = s =>') \
+""" + line('  const slotLabel = name =>') + line('  const slotText = slot =>') + "\n  const isAuto = s => s.file === 'sdimg_sce_sdmemory';\n" + line('  const missionName = s =>') \
     + line('  const encName = n =>') + line('  const encState = () =>') + line('  const otherPlatform = p =>')
 
 
@@ -138,7 +138,8 @@ class FoundPicker(unittest.TestCase):
             self.assertIn('Newest', text(chips[0]))
             self.assertIn('>SARC0003<', chips[1])
             self.assertIn('Manual save 4', text(chips[1]))
-            self.assertNotIn('Newest', text(chips[1]))
+            self.assertNotIn('data-newest', chips[1])              # not the newest of all: the newest manual one
+            self.assertIn('Newest manual save', text(chips[1]))
             self.assertIn('data-saved="%s"' % iso(T1), chips[1])
             self.assertNotIn('File date', html)
             self.assertIn('plat-send' if send else 'plat-open', chips[0])
@@ -216,8 +217,8 @@ class SaveInfo(unittest.TestCase):
 class EveryList(unittest.TestCase):
     def test_edit_picker_and_head(self):
         view = block('  function viewEdit() {', '  function taskHub(s)')
-        self.assertIn('<div class="sh-meta">${slotTag(s)}${slotIdTag(s)}${saved(s.savedAt, newest)}', view)
-        self.assertIn('<span class="k">${pickTag(x)}${slotIdTag(x)}</span>', view)      # 1.61.0: the Autosave's badge says Continue
+        self.assertIn('<div class="sh-meta">${noTitle(s) ? \'\' : slotTag(s)}${slotIdTag(s)}${saved(s.savedAt, newest)}', view)
+        self.assertIn('<span class="k">${pickTag(x)}${slotIdTag(x)}${choose &&', view)      # 1.61.0: the Autosave's badge says Continue
         self.assertIn('saved(x.savedAt, newest)', view)
 
     def test_a_downloads_saves(self):
@@ -249,7 +250,7 @@ class EveryList(unittest.TestCase):
             self.assertIn(sel, CSS)
 
     def test_translations(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for code, d in LANGS.items():
             for k in ('Save info', 'Save file name', 'File date', 'Time played', 'Newest', 'Saved', '{0} h {1} min', '{0} min'):
                 v = d.get(k)

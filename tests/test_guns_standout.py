@@ -350,7 +350,7 @@ class CopyEdits(unittest.TestCase):
 class Page(unittest.TestCase):
     # 1.57.0 (GitHub #271): the Standout and Legendary weapons lists are one Standout weapons list
     # (test_gunlists_271.py has its own strings)
-    EN = ['Standout weapons', 'Fill ammo, add guns, standout weapons, finishes and parts.',
+    EN = ['Standout weapons', 'Fill up your ammo and get more guns.',
           '{0} standout weapons can be added.', '{0} standout weapon can be added.', '{0} standout weapons picked.',
           'Standout weapons added (Lucia and Jason)', 'Standout weapons added (Lucia)', 'Standout weapons added (Jason)',
           'These need their gun first, for Lucia, Jason or both:',
@@ -379,7 +379,7 @@ class Page(unittest.TestCase):
                 self.assertTrue(d.get(s), (f.name, s))
                 self.assertNotIn('—', d[s])
                 self.assertEqual(re.findall(r'\{\d\}', s), re.findall(r'\{\d\}', d[s]), (f.name, s))
-        self.assertEqual(len(list((ROOT / 'ui' / 'i18n').glob('*.json'))), 16)
+        self.assertEqual(len(list((ROOT / 'ui' / 'i18n').glob('*.json'))), 17)
 
 
 class RealSaves(unittest.TestCase):

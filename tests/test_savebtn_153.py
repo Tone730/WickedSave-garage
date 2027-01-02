@@ -222,7 +222,7 @@ const slotOf = f => S.state.slots.find(s => s.file === f);
 let DL = {};
 const draftOf = f => f;
 const draftList = f => { if (DL[f] === 'throw') throw new TypeError('Cannot convert undefined or null to object (an old draft)'); return DL[f] || L(); };
-const compCount = () => 0, gunCount = () => 0, ttCount = () => 0, bbCount = () => 0, bbEdit = () => ({}), eyeCount = () => 0;
+const compCount = () => 0, gunCount = () => 0, ttCount = () => 0, bbCount = () => 0, bbEdit = () => ({}), eyeCount = () => 0, gcCount = () => 0;
 const mustSignIn = () => false, goSignIn = () => {};
 let gate = async () => true; const oeGate = f => gate(f);
 let calls = [], apiImpl = async () => ({job: 1});
@@ -446,7 +446,7 @@ class Wiring(unittest.TestCase):
 
     def test_every_language(self):
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for s in self.NEW:
             self.assertNotIn('—', s)
             self.assertIn(s.split('{')[0], JS)

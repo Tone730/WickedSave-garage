@@ -115,7 +115,9 @@ class Looks(unittest.TestCase):
             for parts in (['face', 'hair'], ['hair'], None):
                 c = {'preset': pid, **({'parts': parts} if parts else {})}
                 out, log = go(b, **c)
-                self.assertEqual(rows(out), {**before, 'style': []}, (pid, parts))
+                # 1.71.0 (barber.py THE HAIR COLOUR ROW): a look with another hair colour takes her colour row out too
+                gone = {'style': [], 'colour': []}
+                self.assertEqual(rows(out), {**before, **gone}, (pid, parts))
                 self.assertEqual((log[0]['styleRow'], log[0]['styleItem']), ('out', '1b4dbfc8'), (pid, parts))
                 # the records, the worn record and the cache agree: the look's hairstyle, the row is gone
                 hair = L.look_styles('lucia', p)
@@ -177,8 +179,12 @@ class StoryStyles(unittest.TestCase):
         # a barber style puts a row in again, as buying one does
         out2, _ = BB.apply(out, {'lucia': {'style': 'eac54d48'}})
         self.assertEqual(rows(out2)['style'], ['eac54d48'])
-        # a barber style over its own row: nothing to take out
-        self.assertEqual(BB.apply(b, {'lucia': {'style': '1b4dbfc8'}}), (b, []))
+        # a barber style over its own row: nothing to take out. 1.71.0: one look of this save still has the hair from before,
+        # 61ee1141, which is known as a hairstyle now (a barber's item worn as another kit) and follows the others
+        out3, _ = BB.apply(b, {'lucia': {'style': '1b4dbfc8'}})
+        self.assertEqual(rows(out3), rows(b))
+        self.assertEqual(fl.Save(out3).text(L.LOOKS), fl.Save(b).text(L.LOOKS).replace(b'0x61ee1141', b'0x1b4dbfc8'))
+        self.assertEqual(BB.apply(out3, {'lucia': {'style': '1b4dbfc8'}}), (out3, []))
 
     def test_story_hairstyles(self):
         b = EARLY.read_bytes()
@@ -194,10 +200,10 @@ class StoryStyles(unittest.TestCase):
         self.assertTrue(all(x == y for i, (x, y) in enumerate(zip(s0.secs, s1.secs)) if i not in keep))
 
     def test_an_older_write_is_repaired_by_the_same_pick(self):
-        """The base save already wears Chapter 2 waves beside its row: the same pick takes the row out alone."""
+        """The base save already wears Chapter 2 waves beside its row: the same pick takes the row out."""
         b = base()
         out, log = SH.apply(b, {'lucia': {'style': 'a187dec1'}})
-        self.assertEqual(fl.Save(out).text(L.LOOKS), fl.Save(b).text(L.LOOKS))
+        self.assertEqual(fl.Save(out).text(L.LOOKS), fl.Save(b).text(L.LOOKS).replace(b'0x61ee1141', b'0xa187dec1'))   # 1.71.0: see above
         self.assertEqual(rows(out)['style'], [])
         self.assertEqual(log[0]['styleRow'], 'out')
 
@@ -206,7 +212,7 @@ class Page(unittest.TestCase):
     def test_note_under_the_parts(self):
         self.assertIn("const CL_HAIR_NOTE = '%s';" % NOTE, APP)
         self.assertIn("who === 'lucia' && parts.includes('hair')", APP)
-        self.assertIn("const barber = clRowOk(v.restore.barber) ? {barber: v.restore.barber} : {};", APP)
+        self.assertIn("clRowOk(v.restore.barber) ? {barber: v.restore.barber} : {}", APP)
 
     def test_translated(self):
         split = re.compile(r'(?<=[.!?…:])\s+(?=[A-Z0-9"“\'‘$(¡¿])')

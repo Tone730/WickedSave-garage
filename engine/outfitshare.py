@@ -213,6 +213,7 @@ def _decode_any(t):
     if letter not in WHO:
         raise _err('share_bad_code', 'character')
     label, flag, kits = sc2.decode_outfit(letter, m.group(3))
+    label = _named(kits, label)
     _check_outfit(kits, label, flag, 'share_bad_code')
     return {'character': WHO[letter], 'label': _h(label), 'flag': flag, 'kits': [[_h(g), _h(s)] for g, s in kits]}
 
@@ -257,8 +258,15 @@ def _decode(t):
             raise ValueError('trailing bytes')
     except (struct.error, ValueError) as e:
         raise _err('share_bad_code', str(e)) from e
+    label = _named(kits, label)
     _check_outfit(kits, label, flag, 'share_bad_code')
     return {'character': WHO[letter], 'label': _h(label), 'flag': flag, 'kits': [[_h(g), _h(s)] for g, s in kits]}
+
+
+def _named(kits, label):
+    """A code's name: the game's generic "Outfit" when it has garments and none (1.71.0, realdelete on Discord). Save Garage
+    never writes such a code, other tools do; fit would put the same name on it for one this save doesn't know."""
+    return label or (int(GENERIC, 16) if kits else 0)
 
 
 def _check_outfit(kits, label, flag, code):
@@ -403,19 +411,23 @@ def fit(o, labels, slot_flag=0):
     check refuses in another save (unverified_flag: a flag only the slot itself has; bad_label: a name this save, the
     bundled outfits and the game's generic "Outfit" don't use). Pxrp's codes carry flag 2 and 1 and the label 5a23b5d0
     from his save, and players had to find the flag under Advanced options and set it to 0 by hand. So:
-      the flag stays when it is 0 or the slot's own, else 0 (note {'what': 'flag', 'from': n, 'to': 0});
       the name stays when it is in labels (the hex names outfiteditor.read lists for this character), else "Outfit"
-      (note {'what': 'label', 'from': hex, 'to': GENERIC}).
+      (note {'what': 'label', 'from': hex, 'to': GENERIC});
+      the flag of an "Outfit" is its number in the wardrobe (1.71.0, outfits.py FORMAT): the slot's own, and saving gives it
+      a free one (outfits.number). Under another name it stays when it is 0 or the slot's own, else 0 (note {'what':
+      'flag', 'from': n, 'to': 0}).
     The garments and their states are never changed. ui/outfitshare.js fit is the same."""
     x = dict(o)
     notes = []
-    if x.get('kits') and x.get('flag') and x['flag'] != slot_flag:
-        notes.append({'what': 'flag', 'from': x['flag'], 'to': 0})
-        x['flag'] = 0
     known = {str(h).lower() for h in labels or ()} | {GENERIC}
     if x.get('kits') and x.get('label') and x['label'].lower() not in known:
         notes.append({'what': 'label', 'from': x['label'], 'to': GENERIC})
         x['label'] = GENERIC
+    if x.get('kits') and str(x.get('label') or '').lower() == GENERIC:
+        x['flag'] = slot_flag
+    elif x.get('kits') and x.get('flag') and x['flag'] != slot_flag:
+        notes.append({'what': 'flag', 'from': x['flag'], 'to': 0})
+        x['flag'] = 0
     return x, notes
 
 

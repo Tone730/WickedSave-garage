@@ -49,13 +49,21 @@ class Page(unittest.TestCase):
     def setUpClass(cls):
         with tempfile.TemporaryDirectory() as d:
             m = pathlib.Path(d) / 'builder.js'
-            for f in ('builder.js', 'builder-pieces.js', 'builder-maps.js', 'builder-race.js'):
+            for f in ('builder.js', 'builder-pieces.js', 'builder-mapkit.js', 'builder-maps.js', 'builder-maps-more.js', 'builder-race.js'):
                 (pathlib.Path(d) / f).write_text((UI / f).read_text(encoding='utf-8'), encoding='utf-8')
             (pathlib.Path(d) / 'package.json').write_text('{"type": "module"}', encoding='utf-8')      # whatever node thinks of .js
             r = nodescript.run(['node', '--input-type=module', '-e', SCRIPT % json.dumps(m.as_uri())], capture_output=True, text=True, timeout=120)
         if r.returncode:
             raise AssertionError(r.stderr[-2000:])
         cls.out = json.loads(r.stdout)
+
+    def test_the_cruise_ship_lies_in_the_sea(self):
+        # the PC test of 1 January 2027: put down by its box it was wrong by metres; only on the water, not on land
+        js = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'builder.js').read_text('utf-8')
+        part = js[js.index('  const draught ='):]; part = part[:part.index(chr(10))]
+        p = nodescript.run(['node', '-e', part + "console.log(JSON.stringify([draught('cruise_ship', 0), draught('cruise_ship', 12), draught('barge', 0)]))"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(json.loads(p.stdout), [8.5, 0, 0])
+        self.assertIn('- draught(k, z))', js)
 
     def test_every_piece_goes_into_a_save(self):
         """At its smallest, largest and usual size: known objects, and no more than a build holds."""
@@ -95,6 +103,12 @@ class Wiring(unittest.TestCase):
         """Every object has its picture, and there is none for an object that is gone."""
         have = {p.stem for p in (UI / 'art' / 'props').glob('*.webp')}
         self.assertEqual(have, set(placed.OBJECTS))
+
+    def test_every_model_can_be_listed(self):
+        """The page takes every object's 3D model from the list: room for all of them, and each key in a form it reads."""
+        js = (UI / 'builder-models.js').read_text(encoding='utf-8')
+        self.assertLessEqual(len(placed.OBJECTS), int(re.search(r'j\.props \|\| \{\}\)\.slice\(0, (\d+)\)', js)[1]))
+        self.assertEqual([k for k in placed.OBJECTS if not re.fullmatch('[a-z0-9_]{1,40}', k)], [])
 
     def test_the_teleport_map_is_untouched(self):
         """What the builder needs of the shared map (ui/map3d/scene.js) is off unless asked for."""

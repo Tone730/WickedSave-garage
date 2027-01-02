@@ -38,16 +38,16 @@ LANGS = ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 't
 CLOSE = 'You can close Save Garage. Your PS5 save is untouched, and your download stays on this PC.'
 CLOSE_WAIT = ('You can close Save Garage safely, nothing is lost: your PS5 save is untouched and your download stays on '
               'this PC. But you’ll lose your place in the wait and have to start it again.')   # ps5changed-162
-SHE = ('To make room, remove owned clothing she doesn’t use (Wardrobe and gear, Tools & hair), take items out from under '
+SHE = ('To make room, remove owned clothing she doesn’t use (Clothes and outfits, Tools & hair), take items out from under '
        'her guns (Weapon parts, What this gun has in this save), or pick fewer items.')
-HE = ('To make room, remove owned clothing he doesn’t use (Wardrobe and gear, Tools & hair), take items out from under '
+HE = ('To make room, remove owned clothing he doesn’t use (Clothes and outfits, Tools & hair), take items out from under '
       'his guns (Weapon parts, What this gun has in this save), or pick fewer items.')
 GROUPS = 'Clothing takes {0} of them, and guns with their kits and parts take {1}.'
 KEYS = ('Autosave: loaded with Continue', 'Tip: a manual save is safer to edit and load.',
         'The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.',
         'Adding all of these items would take this character past Save Garage’s safe limit. That limit isn’t the free slots '
         'the game shows. It’s the most items the game is known to save safely, plus a little room, so your save still loads. '
-        'To stay under it, remove owned clothing the character doesn’t use (Wardrobe and gear, Tools & hair), take items out '
+        'To stay under it, remove owned clothing the character doesn’t use (Clothes and outfits, Tools & hair), take items out '
         'from under their guns (Weapon parts, What this gun has in this save), or pick fewer items.',
         'Remove owned clothing or gun parts the character doesn’t use, or pick fewer items.', 'Open Weapon parts',
         GROUPS, SHE, HE, CLOSE)
@@ -109,6 +109,19 @@ class Engine(unittest.TestCase):
         self.assertIn("        if str(e) == 'item_limit':\n            detail = item_limit_groups(orig, detail)\n"
                       "        raise Fail('save_' + str(e), detail,", src)                       # Save edits
         self.assertIn("more = item_limit_groups(b, more)", src)                                   # the preview
+
+    def test_the_autosaves_title_in_any_language(self):
+        """#978, vinbranco: the badge says Autosave already, in whichever language the game is played."""
+        src = STUBS + line('  const isAuto = s =>') + line('  const missionName = s =>') + r"""
+const a = subtitle => missionName({file: 'sdimg_sce_sdmemory', subtitle}), m = subtitle => missionName({file: 'sdimg_SAVEDATASARC0003', subtitle});
+console.log(JSON.stringify([a('(Autosave) Gear Up'), a('(Salvamento automático) Gear Up'), a('（オートセーブ）Gear Up'), a('Gear Up'), a('(Autosave)'),
+  m('(Test) Slam Dunk'), m('Gear Up'), missionName({subtitle: '(Autosave) Gear Up'})]));"""
+        self.assertEqual(node(src), ['Gear Up', 'Gear Up', 'Gear Up', 'Gear Up', '(Autosave)', '(Test) Slam Dunk', 'Gear Up', 'Gear Up'])
+
+    def test_a_save_not_opened_yet_says_so(self):
+        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
+            self.assertTrue(json.loads(f.read_text('utf-8')).get('Open this save to see its mission'), f.name)
+        self.assertIn("x.decrypt === 'waiting' ? 'Open this save to see its mission'", JS)
 
     def test_the_open_save_after_a_download_is_unchanged(self):
         """Only the lists are ordered manual first: the page still opens (and decrypts first) what it did."""
@@ -176,7 +189,7 @@ console.log(JSON.stringify({order: manualFirst(list).map(x => x.file), auto: pic
         self.assertEqual(out['order'], ['sdimg_SAVEDATASARC0004', 'sdimg_SAVEDATASARC0001', 'sdimg_sce_sdmemory'])
         self.assertEqual(out['auto'], '<span class="slot-tag is-auto">Autosave: loaded with Continue</span>')
         self.assertEqual(out['manual'], '<span class="slot-tag">Manual save 5</span>')
-        self.assertIn('${manualFirst(sortedSlots(st)).map(x => `', JS)                                  # the Edit step's row
+        self.assertIn('${manualFirst(openOrder(st)).map(x => `', JS)                                  # the Edit step's row
         # a download's list (retrydec-161 moved it into autoLast, used for its decrypted and waiting saves alike)
         self.assertIn("const autoLast = list => [...list.filter(n => n !== 'memory.dat'), ...list.filter(n => n === 'memory.dat')];", JS)
         self.assertIn("const names = autoLast(Object.keys(slots || {}))", JS)

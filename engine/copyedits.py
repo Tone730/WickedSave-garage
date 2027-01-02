@@ -14,7 +14,7 @@ somewhere else in another save, so each edit is matched by what it is, not where
   * stats: the same stat (its base, qualifier and owner hashes), set to the same value.
   * World and Completion choices ("12:00", "full", "all", a level) and guns the other save can still take (by id) are
     copied as they are; a part that save can't take is left out.
-  * items (the Wardrobe and gear section): the entries that save can still take; what its character has already is
+  * items (the Clothes and outfits section): the entries that save can still take; what its character has already is
     dropped, and an entry it refuses (a part for a gun it hasn't got, say) is left out with the reason.
   * consumables (the Ammo tab): the consumables that save's characters have fewer of than the most; the ones they carry
     in full there are dropped, and a character whose inventory that save can't change is left out with the reason.
@@ -353,7 +353,7 @@ def _garage(dst, choice, skipped):
                                  give=give, **({'giveStory': story} if story else {}))
     # the tracker removal (garage.py TRACKER REMOVAL) goes to a save it can still be written to: not one with Randy's
     # mission done, the values in already, or no showroom contact yet. The red-tag repair (untag) and the tracker
-    # removal of one car (untrack) and the mods of a parked car (mods) name one save's own cars by record id, so like
+    # removal of one car (untrack), the mods (mods) and the guns (guns) of a parked car name one save's own cars by record id, so like
     # plates they are not copied, nor are moves (MOVING CARS: one save's cars and spots). A police
     # look needs no experimental since 1.48.0 (PS5-tested)
     if choice.get('tracker') is True:
@@ -500,8 +500,9 @@ def count(edits):
     """How many changes an edits dict holds, counted the way the page counts them."""
     n = len(edits.get('money') or []) + len(edits.get('ammo') or []) + len(edits.get('stats') or [])
     for k, v in (edits.get('world') or {}).items():
-        n += sum(len(c or {}) for c in v.values()) if k in ('levels', 'growth') and isinstance(v, dict) else \
-            len(v or {}) if k in ('lucia', 'jason') and isinstance(v, dict) else 1
+        n += sum(len(c or {}) for c in v.values()) if k in ('levels', 'growth', 'phone') and isinstance(v, dict) else \
+            len(v or {}) if k in ('lucia', 'jason') and isinstance(v, dict) else \
+            sum(v.get(p) is True for p in ('events', 'marks')) if k == 'reset' and isinstance(v, dict) else 1
     n += len(edits.get('completion') or {})
     g = edits.get('guns') or {}
     n += sum(len(g.get(w) or []) for w in ('lucia', 'jason') if isinstance(g.get(w), list))
@@ -519,5 +520,5 @@ def count(edits):
     n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or []) + (ga.get('tracker') is True)
     n += sum(len(u.get('add') or []) for u in (ga.get('upgrades') or []) if isinstance(u, dict))
     n += sum(len(m.get('set') or {}) for m in (ga.get('mods') or []) if isinstance(m, dict))
-    n += len(ga.get('sirens') or []) + len(ga.get('owners') or []) + len(ga.get('moves') or []) + len(ga.get('specs') or []) + len(ga.get('drives') or [])
+    n += len(ga.get('sirens') or []) + len(ga.get('owners') or []) + len(ga.get('moves') or []) + len(ga.get('specs') or []) + len(ga.get('drives') or []) + len(ga.get('guns') or [])
     return n

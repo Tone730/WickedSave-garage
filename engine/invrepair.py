@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Fix the inventory: repair a character's inventory that breaks one of the game's rules in a way that is provably safe
-to undo, and say what is wrong when it isn't (Save Garage feature module, the Wardrobe and gear section's "Fix the
+to undo, and say what is wrong when it isn't (Save Garage feature module, the Clothes and outfits section's "Fix the
 inventory"). EXPERIMENTAL.
 
 WHY
@@ -8,7 +8,7 @@ WHY
   the four rules guns._view keeps, and leaves a character whose inventory breaks one alone ("This character's inventory
   already breaks a rule the game keeps, such as an item listed twice, so it is left alone to keep it safe";
   inventory_damaged). None of the 89 game-written and Save Garage-edited saves on hand breaks one (4 Dec 2026): the
-  saves that do were edited by other tools. Without a way out, Wardrobe and gear (and the guns, consumables, ammo and
+  saves that do were edited by other tools. Without a way out, Clothes and outfits (and the guns, consumables, ammo and
   garage parts) stay closed for that character for good.
 
 THE RULES (guns._view) AND WHAT IS DONE ABOUT EACH
@@ -91,9 +91,10 @@ VMOD_SUFFIXES = (
     'bike_handlebars', 'bike_mudguard_f', 'bike_mudguard_r', 'bike_windshield', 'body_kit', 'bonnet', 'bonnet_catches',
     'boost', 'brakediscs', 'bullbars', 'bumper_f', 'bumper_f_canards', 'bumper_r', 'diffuser', 'engine', 'exhaust',
     'exhaust_vfx', 'fuel_tank', 'grill', 'induction', 'intakes', 'interior_rollcage', 'interior_shifter_head', 'kits',
-    'light_tint_front', 'light_tint_rear', 'lights_front', 'lights_roof', 'livery', 'manufacturer_paint',
+    'light_tint_front', 'light_tint_rear', 'lights_front', 'lights_roof', 'lights_truckbed', 'lights_truckbed2',
+    'livery', 'manufacturer_paint',
     'manufacturer_paint_type', 'manufacturer_window_tints', 'paynspray_paint', 'plaques', 'plate_base',
-    'plate_front_rear', 'plate_position', 'respray_chs_frame', 'respray_eng_exh_tips', 'respray_ext_bedliner',
+    'plate_front_rear', 'plate_position', 'respray_chs_frame', 'respray_eng_exh_tips', 'respray_ext_arch_covers', 'respray_ext_bedliner',
     'respray_ext_bonnet', 'respray_ext_bumper_f', 'respray_ext_bumper_r', 'respray_ext_mirrors', 'respray_ext_roof',
     'respray_ext_roof_colour', 'respray_ext_spoiler_body', 'respray_ext_trim1', 'respray_int_stitching',
     'respray_wheel_brake_caliper', 'restoration_bumper_f', 'restoration_bumper_r', 'restoration_chassis',

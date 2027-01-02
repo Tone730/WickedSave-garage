@@ -85,6 +85,7 @@ import garmentdata
 import items
 import hairkits
 import kitbodies
+import makeuppieces
 import makeups
 import skintones
 import storyhair as SH
@@ -200,6 +201,9 @@ def known(who, kit):
         return {'parts': [NA.part_of(kit)], 'what': NA.part_of(kit), 'body': ['lucia']}
     if kit in makeups.KITS:                    # 1.70.0: a whole make-up (a look can list one as a tattoo)
         return {'parts': ['overlay'], 'what': 'overlay', 'body': ['lucia']}
+    mk = makeuppieces.KIND.get(kit)            # 1.71.0: lips, eyeliner, eyeshadow, blush, a softer make-up, a face tattoo
+    if mk:                                     # (some looks list one as a tattoo, so that part stays right as well)
+        return {'parts': ['overlay', 'tattoo'], 'what': 'overlay', 'body': [] if mk == 'tattoo' else ['lucia']}
     h = int(kit, 16)
     parts, what, body = set(), None, set()
     roles = set()
@@ -413,6 +417,23 @@ _WHERE_PART = {'heads': 'head', 'hair': 'hair', 'haircolor': 'haircolour', 'brow
 _NOT_CUSTOM = ('eyes', 'teeth', 'eyelashes', 'eyecaps', 'hairstrands', 'browscolor', 'lashes',
                'lashescolor', 'bodyuppers', 'bodylowers')
 
+# 1.71.0 (jbcry1, thread 1584593244552040660): every tattoo and make-up kit with a named category carries this tag, and no
+# other kind of piece does. About 7,000 of the NPCs' own have no category or one without a name, and the page said that no
+# part of Custom hash takes them. The layer of the skin tells make-up from the rest; one with an own setting (b233d437) or on
+# a layer not known here stays without a part.
+_SKIN_TAG = re.compile(rb'"\$key":"0x2d497cdb","\$0x063fa3f2":\{"\$data":"0xb9b40a57"\}')
+_SKIN_LAYER = re.compile(rb'"\$0x1d52bc91":\{"\$data":"0x([0-9a-f]{8})"\}')
+_SKIN_LABEL = {b'c31870ed': 'Tattoo or mark on the skin', b'dca820f7': 'makeuplipstick', b'390a59ba': 'makeupeyeshadow',
+               b'cf49863a': 'makeupeyeliner', b'a56cb281': 'Makeup'}
+
+
+def _on_skin(e):
+    e = e if isinstance(e, (bytes, bytearray)) else e.encode()
+    if not _SKIN_TAG.search(e) or b'b233d437' in e:
+        return None
+    lay = _SKIN_LAYER.search(e)
+    return _SKIN_LABEL.get(lay.group(1)) if lay else None
+
 
 def where_of(kit):
     e = L.CUSTOM_CACHE.get(kit)
@@ -429,6 +450,10 @@ def where_of(kit):
     if cat in NA.CATEGORIES:                               # 1.70.0: nails, for Lucia's body
         return {'category': cat, 'label': NA.CATEGORIES[cat], 'part': NA.CATEGORIES[cat] if NA.for_lucia(kit) else None, 'slot': None}
     label, raw = WHERE_LABELS.get(cat), WHERE_NAMES.get(cat)
+    if not label and not raw:                              # 1.71.0: an NPC's tattoo or make-up, whose category has no name
+        got = _on_skin(e)
+        if got:
+            return {'category': cat, 'label': got, 'part': 'overlay', 'slot': None}
     part = slot = None
     if label:
         if label.startswith('Tattoo') or label == 'Makeup':
@@ -596,13 +621,20 @@ def _restate(kits, kit, e):
     return [(k, st) if k == kit and st else (k, v) for k, v in kits] if st else kits
 
 
+def _makeup(kit):
+    """The kind of a make-up piece the game draws one of ('look', 'lips', 'liner', 'shadow', 'blush'), or None."""
+    kind = 'look' if kit in makeups.KITS else makeuppieces.KIND.get(kit)
+    return None if kind == 'tattoo' else kind
+
+
 def _put(who, kits, e, hashes, worn=False):
     """The kits with one custom entry put in (look record, or worn record with worn=True). A kit of the player's own
     isn't worn (as no preset wears one, and no game-written save does): in the worn record it only takes out what it
     replaces."""
     part, kit = e['part'], e['kit']
-    if part == 'overlay' and kit in makeups.KITS:  # 1.70.0: the game draws one make-up, so it takes the other's place
-        kits = [x for x in kits if x[0] == kit or x[0] not in makeups.KITS]
+    kind = _makeup(kit) if part in ADD_PARTS else None
+    if kind:                                       # 1.70.0: the game draws one of a kind, so it takes the other's place
+        kits = [x for x in kits if x[0] == kit or _makeup(x[0]) != kind]
     have = [k for k, _ in kits]
     mine = worn and kit in C.OWN[who] and part != 'haircolour'
     if part in ADD_PARTS:
@@ -635,8 +667,13 @@ def _put(who, kits, e, hashes, worn=False):
         at = gone[0]
     elif worn:
         at = len(kits)
+    elif part == 'fingernails':                    # 1.71.0: beside the toenail, where a manicure goes (customnails.py)
+        toes = [i for i, (k, _) in enumerate(kits) if fits(who, k, 'toenails', hashes)]
+        if not toes:
+            return kits
+        at = toes[-1] + 1
     elif part in NA.PARTS:
-        return kits                                # 1.70.0: a look without a nail of this part gets none
+        return kits                                # 1.70.0: a look without a toenail gets none
     else:
         grp = [i for i, (k, _) in enumerate(kits) if _group(who, k, hashes) == PART_GROUP[part]]
         if not grp:

@@ -36,6 +36,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import synth  # noqa: F401  (puts engine/ on the path)
 import featurelib as fl
+import i18nlook
 import garage
 import garagemods as gm
 import money
@@ -408,6 +409,7 @@ html = gaCondCtl('f', {key: 'k4', condition: null, conditionWhy: 'parked', repai
 assert.ok(html.includes(GA_COND_WHY.parked) && html.includes('$410') && !html.includes('data-ga-cond') && !html.includes('data-ga-fuel'));
 assert.equal(gaCondCtl('f', {key: 'k5', condition: null, conditionWhy: 'no_record'}), '');
 assert.ok(gaCondOk({repair: true}) && gaCondOk({fuel: 0.5}) && gaCondOk({fuel: 0}) && !gaCondOk({repair: false}) && !gaCondOk({fuel: 2}) && !gaCondOk({fuel: -0.1}) && !gaCondOk(null));
+
 console.log('ok');
 """
 
@@ -455,9 +457,10 @@ class PageWiring(unittest.TestCase):
                'Repair bill', 'Repair', 'Clean', 'Nothing to do', 'Will do', 'Do it', 'Fuel level', 'Fill up',
                'Repair and clean write the car’s record the way the game’s own repair does, the dirt off. The fuel level sets '
                'how full the tank is. Fuel can only be set on a car that is out in the world, not one parked in a garage or one '
-               'you just added, and the game uses it up as you drive, so there is no unlimited fuel. Experimental, not tested on '
-               'a console.',
-               'Turn on Experimental to repair, set the fuel level and clean this car. Not tested on a console.',
+               'you just added, and the game uses it up as you drive, so there is no unlimited fuel. Repair and clean worked '
+               'for a player on a PS5. The fuel level didn’t: the tank was full in the game.',
+               'Turn on Experimental to repair, set the fuel level and clean this car.',
+               'Fix up every car', 'Do all three', 'Repair all', 'Wash all', 'Fill all tanks',
                'Condition and performance', 'Looking up this car’s handling…', 'As it is', 'Repaired', 'Fuel full']
         for s in new:
             self.assertIn(s.replace('{0}', '${'), app.replace('${L.engine}', '${').replace('${L.transmission}', '${')
@@ -466,10 +469,20 @@ class PageWiring(unittest.TestCase):
         for lang in LANGS:
             d = json.loads((ROOT / 'ui' / 'i18n' / ('%s.json' % lang)).read_text('utf-8'))
             for s in new:
-                self.assertTrue(d.get(s), (lang, s[:40]))
-                self.assertNotIn('—', d[s], (lang, s[:40]))
-                self.assertNotIn('–', d[s], (lang, s[:40]))
-                self.assertEqual(re.findall(r'\{\d\}', d[s]), re.findall(r'\{\d\}', s), (lang, s[:40]))
+                self.assertTrue(i18nlook.look(d, s) or d.get(s), (lang, s[:40]))
+                self.assertNotIn('—', i18nlook.look(d, s) or d[s], (lang, s[:40]))
+                self.assertNotIn('–', i18nlook.look(d, s) or d[s], (lang, s[:40]))
+                self.assertEqual(re.findall(r'\{\d\}', i18nlook.look(d, s) or d[s]), re.findall(r'\{\d\}', s), (lang, s[:40]))
+
+    def test_studio_says_where_the_drive_is_changed(self):
+        # 1.71.0 (Discord, lockheart.jr): the studio's card only shows the drive, and read as a switched-off option
+        app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        s = re.search(r"const VS_DRIVE_HOW = '([^']+)';", app).group(1)
+        body = app[app.index('  function stStatsUi(s, car) {'):]
+        self.assertIn('VS_DRIVE_HOW', body[:body.index('\n  }\n')])
+        self.assertIn('Drive: front, all or rear', s)
+        for lang in LANGS:
+            self.assertTrue(i18nlook.look(json.loads((ROOT / 'ui' / 'i18n' / ('%s.json' % lang)).read_text('utf-8')), s), lang)
 
 
 if __name__ == '__main__':

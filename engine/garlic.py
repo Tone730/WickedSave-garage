@@ -873,6 +873,9 @@ def _json_object(body):
         return False
 
 
+FREE_PPR_LIMITS = ('free_ppr_limit', 'free_ppr_network_limit')
+
+
 def limit_word(body):
     """1.70.0: what kind of limit a 429 names (and what a 400 calls invalid), for Show details: its answer's "code", else its "error", when that is a
     short word or phrase of letters only (commercial_quota, "Too many requests"), else None. Players at "the limit"
@@ -884,6 +887,9 @@ def limit_word(body):
         return None
     for k in ('code', 'error'):
         v = ans.get(k) if isinstance(ans, dict) else None
+        if k == 'error' and isinstance(v, str) and re.fullmatch(
+                r'Free PPR limit of [0-9]+ derivations per 12 hours reached\. Try again when earlier derivations expire\.', v):
+            return 'free_ppr_limit'
         if isinstance(v, str) and re.fullmatch(r"[A-Za-z][A-Za-z _,.'-]{2,79}", v.strip()):
             return v.strip()
     return None
@@ -1148,6 +1154,13 @@ class Derivation:
                 return None
             return {'status': status, 'started': self.started, 'position': self.position, 'eta': self.eta}
 
+    def view(self):
+        """How it stands, for the page: {'state': 'came', 'lost' (it ended without keys) or 'waiting', 'seconds': how long
+        it took, or has waited so far}."""
+        with self._lock:
+            state = 'waiting' if self.answered is None else 'came' if self.answered else 'lost'
+            return {'state': state, 'seconds': int(time.monotonic() - self.started if self.seconds is None else round(self.seconds))}
+
     def sent(self):
         with self._lock:
             self.requests += 1
@@ -1342,6 +1355,10 @@ class KeyCount:
     Only times are kept, for SPAN seconds, at most MOST of them. A file that can't be read or written is the same as none."""
     SPAN = 12 * 3600
     MOST = 500
+    FREE = 15                  # keys a free account gets in SPAN (players' account pages on garlicsaves.com, Dec 2026)
+    SEND = 4                   # keys a whole send-back asks for: one for each connection, and it takes two control and two
+                               # data connections (vendor/poc/dt_source.py, DATA_SEEN's note on 14.40)
+    TOOK_SPAN, TOOK_MOST = 24 * 3600, 100     # how long each key took, for the page: the last day, at most these many
 
     def __init__(self, path, wall=time.time):
         self.path, self.wall = Path(path), wall
@@ -1350,6 +1367,10 @@ class KeyCount:
             got = json.loads(self.path.read_text('utf-8'))
         except (OSError, ValueError):
             got = None
+        took = got.get('took') if isinstance(got, dict) else None
+        num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+        self._took = [[float(x[0]), float(x[1]), bool(x[2])] for x in took if isinstance(x, list) and len(x) == 3 and num(x[0]) and num(x[1])] \
+            if isinstance(took, list) else []
         got = got.get('at') if isinstance(got, dict) else None
         self._at = [float(t) for t in got if isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t)] \
             if isinstance(got, list) else []
@@ -1367,10 +1388,44 @@ class KeyCount:
             self._at = self._recent() + [round(self.wall(), 1)]
             self._write()
 
+    def took(self, seconds, came):
+        """One key's answer: how long it took, and whether it came in time. Its time is when it was asked for."""
+        with self._lock:
+            now = self.wall()
+            self._took = self._day(now) + [[round(now - seconds, 1), round(float(seconds), 1), bool(came)]]
+            self._write()
+
+    def _day(self, now):
+        return [x for x in self._took if now - self.TOOK_SPAN < x[0] <= now + 60][-self.TOOK_MOST:]
+
+    def day(self):
+        """The keys of the last 24 hours, newest first: [{'at': when it was asked for (Unix seconds), 'seconds', 'came'}]."""
+        with self._lock:
+            return [{'at': t, 'seconds': s, 'came': c} for t, s, c in reversed(self._day(self.wall()))]
+
+    def until(self):
+        """When keys are free again by this computer's count, as Unix seconds: {'one': the next one, 'send': enough for a
+        whole send-back, 'all': every one}, each None when nothing is waited for."""
+        with self._lock:
+            at = sorted(self._recent())
+        free = lambda i: round(at[i] + self.SPAN, 1)
+        return {'one': free(0) if at else None, 'all': free(-1) if at else None,
+                'send': free(len(at) - self.FREE + self.SEND - 1) if self.FREE - len(at) < self.SEND else None}
+
+    def room(self):
+        """Whether a free account has keys left for a whole send-back, by this computer's own count: {'limit': FREE, 'need':
+        SEND, 'left', 'seconds': until SEND of them are free again, each SPAN after it was asked for, or 0 when they are}.
+        An estimate: keys asked for on another computer aren't in it."""
+        with self._lock:
+            at = sorted(self._recent())
+        left = max(0, self.FREE - len(at))
+        wait = 0 if left >= self.SEND else max(1, math.ceil(at[len(at) - self.FREE + self.SEND - 1] + self.SPAN - self.wall()))
+        return {'limit': self.FREE, 'need': self.SEND, 'left': left, 'seconds': wait}
+
     def clear(self):
         """Another account signs in next: its count starts at none."""
         with self._lock:
-            self._at = []
+            self._at, self._took = [], []
             self._write()
 
     def _write(self):
@@ -1378,7 +1433,7 @@ class KeyCount:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_name(self.path.name + '.tmp')
             with os.fdopen(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as fh:
-                fh.write(json.dumps({'at': self._at}))
+                fh.write(json.dumps({'at': self._at, **({'took': self._took} if self._took else {})}))
             os.replace(tmp, self.path)
         except OSError:
             pass
@@ -1389,12 +1444,13 @@ class LimitStore:
     doesn't forget them and ask GarlicSaves again at once: on 30 Nov GarlicSaves asked for an hour (Retry-After 3600,
     issue #49), and a restart of Save Garage asked again straight away. Each is kept as the wall-clock time it ends:
       limited     a rate limit GarlicSaves announced (Garlic.limited_until)
+      freePpr     the same end time when the limit was for free PPR only
       queueBusy   the backup goes first after a long queue or an outage (Garlic.queue_busy_until)
       relayPause  the key relay asks GarlicSaves nothing after it was too busy twice in a row (OracleRelay.PAUSE)
     Read back, each is cut to at most MAX seconds from now (each one's own longest span), so a wrong clock, or one set
     back, can never keep Save Garage from GarlicSaves for longer than GarlicSaves itself could ask. Only times are kept:
     nothing about the user, the sign-in or a save. A file that can't be read or written is the same as none."""
-    MAX = {'limited': 3600, 'queueBusy': 600, 'relayPause': 30}     # relayPause: OracleRelay.PAUSE
+    MAX = {'limited': 3600, 'freePpr': 3600, 'queueBusy': 600, 'relayPause': 30}     # relayPause: OracleRelay.PAUSE
 
     def __init__(self, path, wall=time.time, mono=time.monotonic):
         self.path = Path(path)
@@ -1423,7 +1479,7 @@ class LimitStore:
                 out[k] = now_m + left
         return out
 
-    def put(self, name, until):
+    def put(self, name, until, *, free_ppr=False):
         """Keep that `name` is on until `until` (a time.monotonic() value), or forget it when that has passed. False
         when the file couldn't be written."""
         if name not in self.MAX:
@@ -1437,6 +1493,11 @@ class LimitStore:
                 kept[name] = round(now_w + min(left, self.MAX[name]), 1)
             else:
                 kept.pop(name, None)
+            if name == 'limited':
+                if free_ppr and name in kept:
+                    kept['freePpr'] = kept[name]
+                else:
+                    kept.pop('freePpr', None)
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 tmp = self.path.with_name(self.path.name + '.tmp')
@@ -1450,6 +1511,7 @@ class LimitStore:
 
 
 class Garlic:
+    free_ppr_wait = False
     SAVE_JOB_TIMEOUT = 20 * 60      # seconds to wait for an accepted decrypt, encrypt or resign job
     QUEUE_BACKOFF = 120             # seconds to prefer the backup after observing a backed-up save queue
     # seconds to prefer the backup after GarlicSaves gave no answer or a 5xx and the backup did the job
@@ -1603,7 +1665,10 @@ class Garlic:
         holds from before a restart (1.56.0)."""
         self.limits = store
         got = store.load()
-        self.limited_until = max(self.limited_until, got.get('limited', 0.0))
+        free_until = got.pop('freePpr', None)
+        if got.get('limited', 0.0) > self.limited_until:
+            self.limited_until = got['limited']
+            self.free_ppr_wait = free_until == self.limited_until
         with self._queue_lock:
             self.queue_busy_until = max(self.queue_busy_until, got.get('queueBusy', 0.0))
         return got
@@ -1613,7 +1678,7 @@ class Garlic:
         store = self.limits
         if store is not None:
             try:
-                store.put(name, until)
+                store.put(name, until, free_ppr=self.free_ppr_wait)
             except Exception:
                 pass
 
@@ -1624,18 +1689,23 @@ class Garlic:
         self.key = key or None
         self.install_id = install_id if (self.key and install_id and INSTALL_RE.fullmatch(install_id)) else None
 
-    def _note_limit(self, wait):
+    def _note_limit(self, wait, word=None):
         """Record that GarlicSaves answered 429: it is limiting this sign-in's requests until limited_until (its
         Retry-After `wait` in seconds, or RATE_WINDOW when it gave none), kept across a restart (LimitStore)."""
+        self.limit_word = word
+        self.free_ppr_wait = word in FREE_PPR_LIMITS
         self.limit_seen = time.monotonic()
         self.limited_until = self.limit_seen + (RATE_WINDOW if wait is None else wait)
         self._keep('limited', self.limited_until)
 
-    def forget_limit(self):
-        """Drop the rate limit GarlicSaves announced (1.70.0): the account has just got Priority, so what it was told
-        without it no longer says anything. If GarlicSaves still limits it, its next answer says so again."""
+    def forget_limit(self, *, free_only=False):
+        """A confirmed Priority account can leave a free PPR wait behind, even after signing in again."""
+        if free_only and not self.free_ppr_wait:
+            return
         if self.limited():
             self.limited_until = 0.0
+            self.free_ppr_wait = False
+            self.limit_word = self.limit_seen = None
             self._keep('limited', 0.0)
 
     @staticmethod
@@ -1747,8 +1817,7 @@ class Garlic:
         the key refused()) or BadRequest (400). Any other answer returns; a 2xx clears refused()."""
         if status == 429:
             wait = retry_after(headers.get('retry-after'))
-            self._note_limit(wait)
-            self.limit_word = limit_word(body)
+            self._note_limit(wait, limit_word(body))
             raise RateLimited(status, wait, self.limit_word)
         if status == 401 or status == 403 and _json_object(body):
             self.refused_key = self.key
@@ -1866,6 +1935,7 @@ class Garlic:
     RESULT_STALL_TIME = 60      # ... for this many seconds, and the download has stalled
     DOWN_WAITS = (3, 6, 9)      # seconds between the tries after a 5xx or no answer (DOWN_TRIES tries in all)
     NO_ANSWER_LIMIT = 1800      # seconds a Priority account's job is sent again while nothing answers (_try_again)
+    NO_ADDRESS_LIMIT = 180     # the same while this computer can't look up GarlicSaves' address (curl exit 6)
 
     def check_every(self, waited, running=False):
         """Seconds until the next status check of a job that has waited `waited` seconds (CHECK_EVERY), or RUNNING_EVERY
@@ -2067,12 +2137,14 @@ class Garlic:
         """A job's request, or a part of its upload, failed for the attempt-th time in a row with `last`: wait, then return
         for the next try, or raise `last` after DOWN_TRIES. on_status hears each wait, so Show details has the tries.
         GitHub #705 (1.69.0): an account with Priority keeps off the backup (FailoverGarlic.PRIO_SILENT), so while it waits in the
-        queue (holds()), no answer at all is asked again for as long as the wait the player allows, NO_ANSWER_LIMIT at
-        most: one dropped connection ended the job although Show details promised the wait. A 5xx still ends it as before."""
+        queue (holds()), no answer at all is asked again for as long as the wait the player allows, NO_ANSWER_LIMIT (NO_ADDRESS_LIMIT
+        when the address can't be looked up) at most: one dropped connection ended the job although Show details promised the wait. A 5xx still ends it as before."""
         more = attempt >= DOWN_TRIES
         wait = self.DOWN_WAITS[min(attempt - 1, len(self.DOWN_WAITS) - 1)]
         if more:
             allowed = min(self.hold_limit() if limit is None else limit, self.NO_ANSWER_LIMIT)
+            if getattr(last, 'exit', None) == 6:                     # 1.71.0: half an hour of "Encrypting" told nobody that their DNS is the problem
+                allowed = min(allowed, self.NO_ADDRESS_LIMIT)
             wait *= min(attempt - DOWN_TRIES + 1, 4)
             if not (isinstance(last, NetworkError) and self.holds() and self._has_priority() and
                     time.monotonic() - t0 + wait <= allowed):
@@ -2083,6 +2155,7 @@ class Garlic:
         if on_status and trouble:
             on_status('%s, sending again in %d s (try %d)' % (
                 'GarlicSaves answered HTTP %d' % last.status if isinstance(last, Unavailable) else
+                "this computer couldn't look up GarlicSaves' address (curl 6)" if getattr(last, 'exit', None) == 6 else
                 'no answer from GarlicSaves' + (' (curl %d)' % last.exit if getattr(last, 'exit', None) else ''),
                 math.ceil(wait), attempt + 1))
         self._pause(wait, stop)
@@ -3527,6 +3600,9 @@ class OracleRelay:
         health = getattr(self.g, 'health', None)
         if health is not None and (in_time or busy):
             health.keys(rec.seconds, in_time)
+        count = getattr(self.g, 'key_count', None)
+        if count is not None and rec.requests:
+            count.took(rec.seconds, in_time)    # for the page's list of the last 24 hours
         if in_time:
             self.g.limit_seen = None            # keys came: the limit from before says nothing any more
         paused = None

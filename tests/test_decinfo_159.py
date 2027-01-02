@@ -383,7 +383,7 @@ class Page(unittest.TestCase):
         self.assertIn('Saves Save Garage has decrypted before open at once. Only new or changed saves wait for GarlicSaves.',
                       out['first'][0][1])
         row = JS[JS.index('    const row = `<div class="saves" role="group"'):JS.index("    // 1.56.0: a save not decrypted yet is decrypted when it is opened")]
-        self.assertIn('''${decInfo(x) && !missionName(x) ? '<span class="t dec-name">name shows once decrypted</span>' ''', row)
+        self.assertIn('''${pendingDec(x) && !missionName(x) ? `<span class="t dec-name">${x.decrypt === 'waiting' ? 'Open this save to see its mission' : 'name shows once decrypted'}</span>` ''', row)
 
     def test_patched_in_place(self):
         self.assertIn("safely('decrypting', decPatch);", JS)
@@ -434,7 +434,7 @@ TEXTS = [t for t in dict.fromkeys(TEXTS) if 'decrypts 2 saves' not in t]
 
 class Languages(unittest.TestCase):
     def test_every_text_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         self.assertGreaterEqual(len(TEXTS), 50)
         for code, d in LANGS.items():
             for t in TEXTS:

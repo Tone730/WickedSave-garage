@@ -186,7 +186,7 @@ class Page(unittest.TestCase):
         self.assertIn('save_kenton_missions:', self.JS)
         self.assertIn('data-value="kenton_back"', self.JS)
         self.assertIn("repair.includes('kenton_back') ? ['kentonback'] : []", self.JS)
-        self.assertIn("'magstylesback', 'kentonback'].includes(x)", self.JS)
+        self.assertIn("'magstylesback', 'kentonback', 'wainkmap'].includes(x)", self.JS)
         self.assertIn('${l.grade === \'partial\' ? `<small>${esc(linePartial(s.file, l.key))}</small>` : \'\'}', self.JS)
 
     def test_strings_in_every_language(self):
@@ -195,7 +195,7 @@ class Page(unittest.TestCase):
                 '{0} of the game’s {1} aren’t identified yet (books or comics), so they can’t be marked here. The line still '
                 'reaches {2} with the book swaps under Experimental, or with ones you found in the game.')
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for f in files:
             d = json.loads(f.read_text(encoding='utf-8'))
             for k in keys:

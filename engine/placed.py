@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""The Map builder: objects and vehicles placed in the world through the save (experimental).
+"""The Map builder: objects and vehicles placed in the world through the save.
 
 WHERE IT IS
   The game keeps a list of objects its story puts in the world and wants back after a load (the paint tins at Jason's
@@ -30,8 +30,10 @@ WHAT IS WRITTEN
   ground: with a height far above it the game puts the player on the nearest ground (teleport.py, HEIGHTS).
 
 LIMITS
-  MAX_ITEMS and MAX_VEHICLES are this app's own: 120 barriers and 40 cars in one save loaded with all of them there (the
-  owner's PC test, 28 Dec 2026; no console yet). How many more the game takes isn't known."""
+  MAX_ITEMS is what the game takes (PC, 1 January 2027): 300 things loaded, ran and were still in the game's own autosave;
+  400 of different kinds, 500 and 800 crashed it every time about 13 seconds into loading ("could not get a block of
+  memory"). MAX_VEHICLES is this app's own: 120 barriers and 40 cars in one save loaded with all of them there (28 Dec
+  2026). No console has tried more than that, and the page says so above 160."""
 import math
 
 import featurelib as fl
@@ -46,12 +48,17 @@ CONFIG, POS0, ROT0, MODEL, FLAGS, RESET = '$0xb442a806', '$0x8fee59af', '$0x2717
 POS, ROT, ID = '$0x0c928991', '$0x8d559faf', '$0xe30a73b2'
 FROZEN, VEHICLE = 16, 64
 MARK = 0x53
-MAX_ITEMS, MAX_VEHICLES, MAX_PIECES = 160, 40, 255
+MAX_ITEMS, MAX_VEHICLES, MAX_PIECES = 300, 40, 255
 SPARE = 4
 Z_RANGE = (-50.0, 1500.0)
 
 OBJECTS = {o[0]: o for o in D.OBJECTS}
 VEHICLES = {'v:%08x' % v[3]: v for v in D.VEHICLES}
+# 1.71.0 (GitHub #945, AlaskanGrizzz on a PS5): a row holds no parts, so a placed vehicle comes with the game's own. For
+# these the game's first configuration has the military tracker among them: a placed Valkyrie, Cargobob and P-996 LAZER
+# each brought five stars as soon as the engine ran. The page says so.
+TRACKED = frozenset({0x2189d250, 0xd80f4a44, 0x2ea68690, 0x5a9ec131, 0x2f03547b, 0xfcfcb68b, 0xa09e15fd, 0xb39b0ae6,
+                     0xb822a1aa})
 _BY_MODEL = {o[2]: k for k, o in OBJECTS.items()}
 _BY_MODEL.update({v[4]: k for k, v in VEHICLES.items()})
 
@@ -104,7 +111,8 @@ def catalogue():
             'objects': [{'k': o[0], 'group': o[1], 'name': o[3], 'shape': o[4], 'colour': o[5], 'box': list(o[6]), 'far': o[7]}
                         for o in D.OBJECTS],
             'kinds': [list(k) for k in D.VEHICLE_KINDS],
-            'vehicles': [{'k': k, 'kind': v[0], 'name': v[1], 'make': v[2], 'box': list(v[5])} for k, v in VEHICLES.items()]}
+            'vehicles': [dict({'k': k, 'kind': v[0], 'name': v[1], 'make': v[2], 'box': list(v[5])}, **({'tracked': True} if v[3] in TRACKED else {}))
+                         for k, v in VEHICLES.items()]}
 
 
 def _sunk(k):
@@ -114,7 +122,7 @@ def _sunk(k):
 
 def read(b):
     B = teleport.bounds()
-    out = {'feature': FEATURE, 'risk': 'experimental', 'items': [], 'others': 0, 'maxItems': MAX_ITEMS, 'maxVehicles': MAX_VEHICLES,
+    out = {'feature': FEATURE, 'risk': 'tested', 'items': [], 'others': 0, 'maxItems': MAX_ITEMS, 'maxVehicles': MAX_VEHICLES,
            'bounds': {'x': B['x'], 'y': B['y'], 'z': Z_RANGE}, 'lift': teleport.LIFT, 'catalogue': catalogue(), 'problem': None}
     try:
         rows = _rows(fl.Save(b).text(SEC))

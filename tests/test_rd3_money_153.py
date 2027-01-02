@@ -31,7 +31,7 @@ class InsideTheSections(unittest.TestCase):
         for hook in ('data-stacks=', 'data-act="fill"', 'data-act="unstick"', 'data-act="unstack"', 'data-act="repair"',
                      'data-act="repair-undo"', 'data-act="mg3-add"', 'exp-switch', "kind: 'money'", 'mg3-main'):
             self.assertIn(hook, money, hook)
-        for name in ('Bank account', 'Family Savings', 'Bed stash', 'BuckMe pending'):   # Find a feature lands on these
+        for name in ('Bank account', 'Family Savings', 'Bed stash', 'Money on its way (BuckMe)'):   # Find a feature lands on these
             self.assertIn(f"'{name}'", money)
         self.assertIn('Why money might not show in the game', money)
 
@@ -58,7 +58,7 @@ class InsideTheSections(unittest.TestCase):
         self.assertIn('.mg3-card:has(.cell.changed) .mg3-wait { display: flex; }', CSS)
 
     def test_every_new_text_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for text in NEW:
             for code, d in LANGS.items():
                 self.assertTrue(d.get(text), f'{code}: {text}')

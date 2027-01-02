@@ -300,7 +300,7 @@ const ctx = {
   gg3Of: () => null, gg3Name: (f, n) => n, gg3ColourLabel: id => 'Colour ' + id.slice(-1), w3eTag: () => '', gg3Rgb: () => '#808080', gg3Words: () => [],
   w3eThumb: () => '', w3ePic: () => '<img>', w3eKindName: () => 'Kind', tryOnOf: () => null, tryOnLine: () => '', w3eChip: () => '',
   W3E_TOP: [['tops', 'Tops', 'shirt'], ['bottoms', 'Bottoms', 'pants'], ['shoes', 'Shoes', 'shoe']], w3eTopName: k => k,
-  whoName: w => w, FUR_RE: /fur/, NO_LUCIA_MASCOT: '', w3eLayerOn: () => false, wlHtml: () => '', slotOf: () => ({file: 'f'}),
+  whoName: w => w, FUR_RE: /fur/, NO_LUCIA_MASCOT: '', w3eLayerOn: () => false, w3eCanCopy: () => false, W3E_COPY: '', wlHtml: () => '', slotOf: () => ({file: 'f'}),
   T: s => s, nf: new Intl.NumberFormat('en-US'), ic: n => `<i:${n}>`, esc: v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`),
   JSON, Object, Array, Number, String, Math, Set, Map, Promise, console, Intl,
 };
@@ -389,7 +389,7 @@ class Files(unittest.TestCase):
 
     def test_words_in_every_language(self):
         srcs = APP + (WD / 'browse.js').read_text('utf-8') + (WD / 'looks.js').read_text('utf-8') + (WD / 'builder.js').read_text('utf-8')
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for w in WORDS + REUSED:
             self.assertIn(w, srcs, w)
             for code, d in LANGS.items():

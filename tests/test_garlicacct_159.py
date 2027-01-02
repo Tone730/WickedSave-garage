@@ -353,6 +353,8 @@ class Page(unittest.TestCase):
                                  'VIP on the Save Garage Discord: the VIP role with its own icon, GIFs in chat and an exclusive VIP chat. £15, paid once. While the offer lasts, it comes with 1 month of GarlicSaves Priority.',
                                  'You can also get VIP on the Save Garage Discord, £15 paid once, with Get VIP below. While the offer lasts, it comes with 1 month of GarlicSaves Priority.',
                                  'How fast a transfer goes depends on GarlicSaves, the service that unlocks and locks your save. GarlicSaves has its own Priority, which skips its free queue, so when the free queue is busy a Priority transfer usually goes through right away. Without that month, VIP doesn’t make transfers faster.',
+                                 # 1.71.0 (VIP_GETS): the window that says what VIP is, on the owner's word
+                                 '1 month of GarlicSaves Priority',
                                  ) + pr.NEW_TEXTS
                           + pk.NEW_TEXTS, text)
         self.assertIn("g.priority === true ? ' <span class=\"chip gs-priority\">Priority</span>'", JS)
@@ -367,7 +369,8 @@ class Page(unittest.TestCase):
 
     def test_only_the_users_press_asks_for_a_code(self):
         self.assertEqual(JS.count("'/api/signin'"), 1)
-        self.assertEqual(len(re.findall(r'goSignIn\([^)]*, true\)', JS)), 1)
+        # two buttons ask: "Sign in", and "Cancel and sign in again" on a job that waits for the sign-in (1.71.0)
+        self.assertEqual(re.findall(r'goSignIn\([^)]*, true\)', JS), ['goSignIn(b.dataset.back, true)', 'goSignIn(back, true)'])
         self.assertIn("if (a === 'signin') { goSignIn(b.dataset.back, true); return; }", JS)
         engine = (ROOT / 'engine' / 'app.py').read_text('utf-8')
         self.assertEqual(re.findall(r'(?<!def )signin_start\(\)', engine), ['signin_start()'])   # the route only
@@ -381,7 +384,7 @@ class Page(unittest.TestCase):
         self.assertIn('data-act="signin" ${s.retryIn ? \'disabled\' : \'\'}', SIGNIN_VIEW)
 
     def test_new_texts_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for t in NEW_TEXTS:
             self.assertIn(t.replace('{0}', '${') if '{0}' in t else t, JS.replace('${s.waitLeft}', '${').replace('${Math.max(1, n)}', '${')
                           .replace('${Math.ceil(n / 60)}', '${'), t)

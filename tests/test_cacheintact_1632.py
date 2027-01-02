@@ -65,7 +65,10 @@ PAGE_JS = r"""
 const fs = require('node:fs'), vm = require('node:vm');
 const js = fs.readFileSync(process.argv[1], 'utf8');
 const R = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-const src = js.slice(js.indexOf("  // ---- EXPCODES' FORK: CHARACTER GLITCHES"), js.indexOf('  // ---- salon safety'));
+// 1.71.0 upstream sync: nsCard now also calls bbStreakLook (Vicki's hair-streak note), defined earlier in the file
+// (outside the EXPCODES slice below), so it's pulled in on its own and prepended.
+const streakSrc = js.slice(js.indexOf('  function bbStreakLook(file, who) {'), js.indexOf('  function bbStreakHtml(file, who) {'));
+const src = streakSrc + js.slice(js.indexOf("  // ---- EXPCODES' FORK: CHARACTER GLITCHES"), js.indexOf('  // ---- salon safety'));
 const calls = [];
 const ctx = {
   S: {items: {f: {charLooks: R}}, wd: {who: 'lucia', exp: true}, slot: 'f', tab: 'npcswap', keep: {}}, esc: v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),

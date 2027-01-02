@@ -43,9 +43,9 @@ class Render(unittest.TestCase):
         self.assertIn('class="risk tested tested-badge"', badge_money)
         self.assertIn('#i-sign-tested', badge_money)
         self.assertIn('Tested on PS5 and Xbox', badge_money)
-        self.assertEqual(status_guns, 'ps5')
+        self.assertEqual(status_guns, 'both')      # 1.71.0: Xbox players too (GitHub #908, #264, #707)
         self.assertIn('class="risk tested tested-badge"', badge_guns)
-        self.assertIn('Tested on PS5', badge_guns)
+        self.assertIn('Tested on PS5 and Xbox', badge_guns)
 
     def test_completion_is_tested_on_both_after_the_xbox_series_s_run(self):
         # Xbox Series S end-to-end (perrytheplatypus7610, 1.55.0): collectible cards, drone challenges and achievements
@@ -92,10 +92,10 @@ class Render(unittest.TestCase):
 
 class MapMatchesMatrix(unittest.TestCase):
     """A sample of the map, checked against dev_scratch/research/tested-matrix.md."""
-    SAMPLE = {'money': 'both', 'guns': 'ps5', 'completion': 'both', 'world': 'ps5',
+    SAMPLE = {'money': 'both', 'guns': 'both', 'completion': 'both', 'world': 'both',
               'wardrobe': 'untested', 'garage': 'untested', 'sendback': 'ps5', 'xboxcloud': 'xbox',
               'marshall': 'maycrash', 'calledCar': 'maycrash', 'policeLambo': 'crashes',
-              'scooterAircraft': 'crashes', 'pulsebike': 'crashes'}
+              'scooterAircraft': 'maycrash', 'pulsebike': 'crashes'}
 
     def test_every_sample_key_has_its_matrix_status(self):
         for key, status in self.SAMPLE.items():
@@ -110,17 +110,21 @@ class Wiring(unittest.TestCase):
         self.assertLess(INDEX.index('tested-status.js'), INDEX.index('app.js'))
 
     def test_the_top_level_section_headers_show_the_badge(self):
+        # 1.71.0: not on Garage and Clothes and outfits: their "Not tested" stood over parts players use every day; what is
+        # not tested there says so itself
+        for key in ('garage', 'wardrobe'):
+            self.assertNotIn("testedBadge('%s')" % key, JS)
         # the sections still on the older inline header: the badge right after the <h2>
-        for head, key in (('Guns and ammo', 'guns'), ('Wardrobe and gear', 'wardrobe'), ('Completion', 'completion')):
+        for head, key in (('Guns and ammo', 'guns'), ('Completion', 'completion')):
             self.assertIn('<h2>%s</h2>${testedBadge(\'%s\')}' % (head, key), JS, head)
         # the 1.67.0 redesign pages (mx-head): the badge sits in the eyebrow beside Edit, above the titled <h2>
-        for head, key in (('Money', 'money'), ('Garage', 'garage'), ('Lucia and Jason', 'world')):
-            self.assertIn('Edit${testedBadge(\'%s\')}</p><h2 class="mx-title">%s</h2>' % (key, head), JS, head)
+        for head, key in (('Money', 'money'), ('Lucia and Jason', 'world')):
+            self.assertIn('${testedBadge(\'%s\')}</p><h2 class="mx-title">%s</h2>' % (key, head), JS, head)
 
 
 class Languages(unittest.TestCase):
     def test_every_new_label_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for label in NEW_LABELS:
             self.assertIn(label, MODULE)                 # the English label lives in the module
             self.assertNotIn('—', label)

@@ -7,7 +7,7 @@
 (() => {
   const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['nl', 'Nederlands'], ['fr', 'Français'], ['es', 'Español'],
     ['pt-BR', 'Português (Brasil)'], ['it', 'Italiano'], ['pl', 'Polski'], ['ru', 'Русский'], ['ar', 'العربية'],
-    ['ja', '日本語'], ['ko', '한국어'], ['zh-CN', '中文（简体）'], ['zh-TW', '繁體中文'], ['tr', 'Türkçe'], ['vi', 'Tiếng Việt'], ['hu', 'Magyar']];
+    ['ja', '日本語'], ['ko', '한국어'], ['zh-CN', '中文（简体）'], ['zh-TW', '繁體中文'], ['tr', 'Türkçe'], ['vi', 'Tiếng Việt'], ['hu', 'Magyar'], ['cs', 'Čeština']];
   const RTL = new Set(['ar']);
   const NO_SPACE = new Set(['ja', 'zh-CN', 'zh-TW']);  // sentences are joined without a space
   const KEY = 'save-garage-language';
@@ -72,7 +72,9 @@
   const SEEN_MAX = 50000;
   function compile(dict) {
     exact = new Map(); tpls = []; seenOne.clear();
-    for (const [src, dst] of Object.entries(dict || {})) {
+    // a text about VODKA is one about Tequila as well (1.71.0, app.js VK): both names stay as they are in every language
+    const all = Object.entries(dict || {});
+    for (const [src, dst] of [...all, ...all.filter(([k, v]) => v && k.includes('VODKA') && !k.includes('Tequila')).map(kv => kv.map(x => x.replace(/VODKA/g, 'Tequila')))]) {
       if (!dst) continue;
       if (!/\{\d+\}/.test(src)) { exact.set(src, dst); continue; }
       const letters = src.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length;

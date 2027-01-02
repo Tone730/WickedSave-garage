@@ -565,17 +565,17 @@ class Words(unittest.TestCase):
         delta = ROOT.parent / 'dev_scratch' / 'i18n' / 'delta_158_wdx_a.py'
         js = (WD / 'viewer.js').read_text('utf-8')
         langs = {f.stem: json.loads(f.read_text('utf-8')) for f in sorted((UI / 'i18n').glob('*.json'))}
-        self.assertEqual(len(langs), 16)
+        self.assertEqual(len(langs), 17)
         words = ['Upper body', 'Three-quarter', 'HD {0} of {1}', 'High detail: {0} of {1} pieces loaded',
                  '3D view. Drag or use the arrow keys to turn, plus and minus to zoom, 1 to 7 for camera presets, R to reset.',
                  'The 3D view ran out of memory, so it’s on Simple quality now.',
                  # used as they are in the page already
-                 'Full body', 'Face', 'Hands', 'Feet', 'Back', 'Turn left', 'Turn right', 'Zoom in', 'Zoom out', 'Turntable',
+                 'Full body', 'Face', 'Hands', 'Feet', 'Back', 'Turn left', 'Turn right', 'Zoom in', 'Zoom out', 'Spin around',
                  'Reset view', 'Preview', 'Show in 3D', '3D view controls', 'Loading the 3D model…',
                  'This browser can’t show 3D models (WebGL is off or not supported). '
                  'If it worked before, close Save Garage completely and start it again. '      # awaitingdemise
                  'If that doesn’t help, update the driver of your graphics card.',
-                 'The 3D viewer couldn’t start in this browser.',
+                 'The 3D viewer couldn’t start in this browser.', 'Update the browser, or open Save Garage in Chrome, Firefox or Edge.',
                  'Couldn’t get the model. Check your internet connection and try again.',
                  'The 3D view ran out of memory. Close other programs or browser tabs, then load it again.']
         for w in words:

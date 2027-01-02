@@ -34,6 +34,31 @@ def node(script):
     return json.loads(r.stdout)
 
 
+class KeepsAColour(unittest.TestCase):
+    """1.71.0 (torn.lovelettrs, ia2q_: "NPC hair doesn't show"): a hairstyle without a hair colour of its own no longer
+    leaves Lucia's look records with none."""
+    STYLE, SHOP = ('c1795585', L.BASE), ('1121b4aa', L.BASE)
+
+    def put(self, *hair):
+        p = L._preset('lucia', 'ped_97dc48c7')
+        return [k for k, _ in L.reskin('lucia', [('c4a50ff5', L.BASE), *hair], p, ['hair']) if L.head_colour(k) or k == self.STYLE[0]]
+
+    def test_her_colour_stays(self):
+        self.assertEqual(self.put(('465039c2', L.BASE), self.SHOP), ['c1795585', '1121b4aa'])
+
+    def test_story_colour_after_another_characters_hair(self):
+        vicki = [tuple(x) for x in L._preset('lucia', 'vicki')['hair']]
+        self.assertTrue(any(L.drawn_colour(k) for k, _ in vicki))
+        self.assertEqual(self.put(*vicki), ['c1795585', 'b9691420'])
+
+    def test_every_look_with_hair_ends_with_one_colour(self):
+        for (who, pid), p in L.PRESETS.items():
+            if who != 'lucia' or pid == 'own' or p.get('rawworn') or p.get('confirmed') or p.get('cw') or not L.look_styles(who, p):
+                continue
+            out = L.reskin(who, [('465039c2', L.BASE), self.SHOP], L._preset(who, pid), ['hair'])
+            self.assertEqual(sum(L.head_colour(k) for k, _ in out), 1, pid)
+
+
 class Gallery(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -50,6 +75,14 @@ class Gallery(unittest.TestCase):
                 for row in h['looks']:
                     self.assertIn((who, row[0]), L.PRESETS)
                     self.assertIn(h['kit'], {k[0] for k in L._preset(who, row[0])['hair']}, (who, row[0]))
+
+    def test_a_style_is_named_after_its_own_hair(self):
+        """1.71.0: the kinds came from the hair an outfit of the game lists for the piece, often another one: Lucia's sleek
+        bun was a "Half bun, wavy", the very long straight hair a "Long bob, wavy". They are the entry's own now."""
+        k = {w: H.of(w) for w in ('lucia', 'jason')}
+        self.assertEqual(k['lucia']['c1795585'][:2], ('bun', 'straight'))
+        self.assertEqual(k['lucia']['d0ca3df5'], ('lob', 'straight', 9))
+        self.assertEqual(k['jason']['c749fd49'][0], 'receding')           # had no name, so it wasn't in the gallery
 
     def test_the_pages_numbers_are_the_engines(self):
         n = re.search(r'const NH_N = \{lucia: (\d+), jason: (\d+)\}', APP)
@@ -139,7 +172,7 @@ await press(h, {wdxHs: '11111111'}); out.shown = calls.splice(0); out.html = h.h
 await press(h, {wdxHsAt: 'anna'}); out.dot = calls.splice(0).filter(c => c[0] === 'try'); out.picked = h.picked();
 await press(h, {wdxHsAdd: ''}); out.add = calls.splice(0).filter(c => c[0] === 'use'); out.after = h.html();
 await press(h, {wdxHsOut: ''}); out.out = calls.splice(0).filter(c => c[0] !== 'say'); out.end = h.picked();
-exp = false; await press(h, {wdxHs: '11111111'}); out.off = h.html(); calls.length = 0; await press(h, {wdxHsExp: ''}); out.go = calls.splice(0);
+exp = false; await press(h, {wdxHs: '11111111'}); out.off = h.html(); calls.length = 0; await press(h, {wdxHsAdd: ''}); out.go = calls.filter(c => c[0] === 'use');
 out.unsafe = h.html().includes('red;');''')
         self.assertTrue(out['first'])
         self.assertIn(['try', 'lucia', 'deb'], out['shown'])
@@ -149,13 +182,13 @@ out.unsafe = h.html().includes('red;');''')
         self.assertEqual(out['picked'], 'anna')
         self.assertEqual(out['add'], [['use', 'lucia', 'anna']])
         self.assertIn('data-wdx-hs-out', out['after'])
-        self.assertIn('Picked. It is written with your other edits when you save.', out['after'])
+        self.assertIn('Picked. It goes into your save with Save edits.', out['after'])
         self.assertIn(['use', 'lucia', None], out['out'])
         self.assertIn(['try', 'lucia', ''], out['out'])
         self.assertEqual(out['end'], '')
-        self.assertIn('data-wdx-hs-exp', out['off'])
-        self.assertNotIn('data-wdx-hs-add', out['off'])
-        self.assertEqual(out['go'], [['go', 'experimental']])
+        self.assertIn('data-wdx-hs-add', out['off'])            # 1.71.0: the button is there and asks once when pressed
+        self.assertNotIn('data-wdx-hs-exp', out['off'])
+        self.assertEqual(out['go'], [], 'not turned on: nothing goes into the save')
         self.assertFalse(out['unsafe'], 'a colour that is not one is left out')
 
     def test_no_model_is_said_and_hats_go(self):
@@ -170,9 +203,9 @@ who = 'jason'; await h.load(); out.jason = h.html();''')
 
     def test_words(self):
         src = (WD / 'hairs.js').read_text('utf-8')
-        for text in ('Her hair now', 'His hair now', 'Add to my look', 'Take it out of my look', 'Every kind', 'Any length', 'NPC hairstyles', 'Search NPC hairstyles',
-                     'Pick a hairstyle to see it on Lucia.', 'Pick a hairstyle to see it on Jason.', 'Experimental. The game may show another hair colour.',
-                     'There is no 3D model of this hair yet, so the view doesn’t change.', 'You can look at every hairstyle. Putting one in your save needs Experimental options.'):
+        for text in ('Her hair now', 'His hair now', 'Use this hair', 'Take it off again', 'Every kind', 'Any length', 'NPC hairstyles', 'Search NPC hairstyles',
+                     'Pick a hairstyle to see it on Lucia.', 'Pick a hairstyle to see it on Jason.', 'Not fully tested yet. The game may show another hair colour.',
+                     'There is no 3D model of this hair yet, so the view doesn’t change.'):
             self.assertIn(text, src)
             for code, d in LANGS.items():
                 self.assertTrue(d.get(text), (code, text))

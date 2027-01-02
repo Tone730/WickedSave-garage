@@ -38,6 +38,19 @@ class Library(unittest.TestCase):
         self.assertEqual(len(set(names)), len(names))
         self.assertFalse({('lucia', i) for i in ids} & set(L.PRESETS))
 
+    def test_the_club_dancers_go_by_the_games_own_names(self):
+        """1.71.0 (daiymon__, Discord: "a hash code for Jesenia from Nine1Nine"): she was "Nine1Nine Dancer (look 10)"."""
+        by = {n: (aka, model) for _, n, aka, model, _ in npclibrary.LOOKS}
+        for n, look in (('Jesenia', 'Nine1Nine Dancer (look 10)'), ('Deluxxe', 'Nine1Nine Dancer (look 79)'),
+                        ('Dayami', 'Nine1Nine Cuban Dancer (look 14)'), ('Riley', 'Port Gellhorn Stripper 5')):
+            self.assertIn(look, by[n][0])                   # the name players know her by still finds her
+            self.assertNotIn(look, by)
+        self.assertIn('Ninenine 92', by['Natalie'][0])
+        # Jesenia's own face, the one players told from her card
+        text = next(r[4] for r in npclibrary.LOOKS if r[1] == 'Jesenia')
+        self.assertLessEqual({'8ec13574', '8b5334fa'}, set(text.split()))
+        self.assertIn('Nine1Nine Dancer (look 12)', by)     # the game's texts have no name for her: she keeps the number
+
     def test_listed_after_the_generated_looks_and_never_in_presets(self):
         g = L.generated()['lucia']
         whole = [e for e in g if e.get('fullBody')]
@@ -97,6 +110,32 @@ class Kept(unittest.TestCase):
             f = Path(d) / 'x'
             f.write_text('', 'utf-8')
             self.assertFalse(A.Kept(f).save({}))
+
+
+class NicolesKidnappers(unittest.TestCase):
+    """GitHub #841: "Nicole Kidnap 1" was taken for a look of Nicole. They are three men (cs_nicole_kidnap1 to 3)."""
+    def test_named_after_what_they_are(self):
+        import charlooksnpc
+        rows = [r for r in charlooksnpc.LOOKS if r[0].startswith('nicole_kidnap')]
+        self.assertEqual([(r[2], r[4]) for r in rows], [('jason', 'Nicole’s Kidnapper %d' % n) for n in (1, 2, 3)])
+        for f in ('engine/charlooksnpc.py', 'engine/npcpiecedata.py', 'engine/npcweardata.py', 'ui/wardrobe/npc-names.json'):
+            self.assertNotIn('Nicole Kidnap', (Path(__file__).resolve().parents[1] / f).read_text('utf-8'), f)
+
+
+class NoModelCodesAsNames(unittest.TestCase):
+    """1.71.0: 245 clothes tiles were called "Garment Tapepasties Mr1 001 002 001", so nobody could search for them."""
+    def test_the_clothes_list(self):
+        import json
+        import re
+        d = json.loads((Path(__file__).resolve().parents[1] / 'ui/wardrobe/npc-names.json').read_text('utf-8'))
+        code = re.compile(r'^Garment |\b(Mr1|Fr1|Mo1|Mb1|Fo1|Mi1|Fb1)\b')
+        self.assertEqual([v['name'] for v in d.values() if code.search(v['name'])], [])
+        self.assertEqual(d['13275913']['name'], 'Shell pasties (Merman costume)')
+        self.assertEqual(d['00ec00d4']['name'], 'Ugglies (Gray Camo)')
+
+    def test_the_engine_s_own_list(self):
+        import npcweardata
+        self.assertEqual([p['label'] for p in npcweardata.WEAR_PIECES.values() if p['label'].startswith('garment_')], [])
 
 
 if __name__ == '__main__':

@@ -18,7 +18,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / 'ui' / 'app.js').read_text('utf-8')
 NOTE = re.search(r"const M3D_PAINT_NOTE = '([^']*)';", APP)
-LANGS = ('ar', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
+LANGS = ('ar', 'cs', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
 EMDASH, ENDASH = chr(0x2014), chr(0x2013)
 
 
@@ -69,7 +69,7 @@ class StillPreviewOnly(unittest.TestCase):
 class RealWriteUnchanged(unittest.TestCase):
     def test_the_paint_finish_write_line_is_intact(self):
         # the experimental Paint finish write (ge-finish handler): the one real paint write, untouched by this fix
-        self.assertIn("if (it === car.v.paintFinish.item) delete g.finish[car.v.key]; else g.finish[car.v.key] = it;", APP)
+        self.assertIn("if (it === car.v.paintFinish.item && !gaLayerFinish(g, car.v.key, true)) delete g.finish[car.v.key]; else g.finish[car.v.key] = it;", APP)
         self.assertIn("if (a === 'ge-finish') {", APP)
 
 
@@ -83,7 +83,7 @@ class EveryLanguage(unittest.TestCase):
                 v = d[en]
                 self.assertNotEqual(v, en, f'{code} left the note in English')
                 self.assertTrue(v.strip() == v and v, f'{code} note is blank or padded')
-                self.assertIn('Car Editor Studio', v)     # the studio name is a kept proper noun
+                self.assertIn('Studi' if code == 'cs' else 'Car Editor Studio', v)     # a kept proper noun, but in Czech
                 self.assertNotIn(EMDASH, v)
                 self.assertNotIn(ENDASH, v)
 

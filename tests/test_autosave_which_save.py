@@ -158,12 +158,12 @@ class Page(unittest.TestCase):
 
     def test_badges_in_the_bar_the_picker_and_the_copy_panel(self):
         bar = JS[JS.index('  function renderPending() {'):JS.index('  // the bar leaves when everything')]
-        self.assertEqual(bar.count('${slotLine(s)}<small>'), 6)      # 1.69.0: a VODKA save's bar too; 1.70.0: edits the PS5 took
+        self.assertEqual(bar.count('${slotLine(s)}<small>'), 10)      # 1.71.0: and edits saved in a browser; #1041: and a save to send back with SaveMgr; 1.69.0: a VODKA save's bar too, 1.71.0 once more when it is in, and the Xbox download's; 1.70.0: edits the PS5 took
         # 1.57.0 (pendslot-157): unsaved edits of a download's save say the save they go to, badge and all
         self.assertEqual(bar.count('${st.localEdit ? slotLine(s) : saveToLine(s)}<small>'), 1)
         self.assertNotIn('<small><span data-no-i18n>${esc(missionName(s))}', bar)
         view = JS[JS.index('  function viewEdit() {'):JS.index('reused">')]
-        self.assertIn('<span class="k">${pickTag(x)}${slotIdTag(x)}</span>', view)      # 1.60.0: with its file id (SARC0003); 1.61.0 pickTag
+        self.assertIn('<span class="k">${pickTag(x)}${slotIdTag(x)}${choose &&', view)      # 1.60.0: with its file id (SARC0003); 1.61.0 pickTag
         panel = JS[JS.index('function copyPanel(st, s)'):JS.index('// the copied edits join')]
         self.assertIn('${slotTag(x)}', panel)
         css = (ROOT / 'ui' / 'styles.css').read_text('utf-8')
@@ -189,7 +189,7 @@ class Page(unittest.TestCase):
                  'This is about the Autosave (memory.dat), not this manual save: the Autosave’s edits would make it too big to send back. Your edits fit this manual save.',
                  'Save edits to all saves but the Autosave', 'Leave the Autosave out', 'Autosave', 'Manual save {0}']
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for f in files:
             d = json.loads(f.read_text('utf-8'))
             for t in texts:

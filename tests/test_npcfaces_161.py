@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """NPC faces (1.61.0, npcfaces; a player on Discord: "is there not a way to preview NPC model faces before selecting?").
-ui/npcfaces.js: the picture's path (thumbs/npc/<joaat of the model name>.webp on the assets origin, from
+ui/npcfaces.js: the picture's path (thumbs/npc2/<joaat of the model name>.webp on the assets origin, from
 thumbs/manifest.json's "npc" list), the portrait button (lazy pictures, the name as alt text, "Face preview: <name>"),
 the fallback (the row's own round initial, unchanged, when there is no list, no picture for the model, or the picture
 failed), and the listeners (a failed picture gives way to the initial; tap and Escape). Then the places a look is picked:
@@ -23,6 +23,7 @@ import charlooks as L
 import money
 import test_charlooks_157 as CL
 import nodescript  # noqa: E402  node scripts from a file, not -e (GitHub #280)
+from i18nlook import look  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 UI = ROOT / 'ui'
@@ -30,7 +31,7 @@ NF = UI / 'npcfaces.js'
 APP = (UI / 'app.js').read_text(encoding='utf-8')
 INDEX = (UI / 'wardrobe' / 'index.js').read_text(encoding='utf-8')
 CSS = (UI / 'styles.css').read_text(encoding='utf-8')
-LANGS = ('ar', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
+LANGS = ('ar', 'cs', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
 STRINGS = ('Face preview', 'Point at a face, tap it or move to it with Tab to see it bigger.', 'Preview')
 BASE = 'https://assets.example/g/k1/'
 NAMES = ('cs_mandy', 'cs_andrea', 'player_story000_00', 'a_f_y_beach_01', 'CS_Vicki')
@@ -122,8 +123,8 @@ class Module(unittest.TestCase):
         self.assertEqual(self.r['none'], [0, 0, 0, 0, 0])
 
     def test_path(self):
-        self.assertEqual(self.r['url'], f'{BASE}thumbs/npc/{h("cs_andrea")}.webp')
-        self.assertEqual(self.r['urlHash'], f'{BASE}thumbs/npc/bbbbbbbb.webp')
+        self.assertEqual(self.r['url'], f'{BASE}thumbs/npc2/{h("cs_andrea")}.webp')
+        self.assertEqual(self.r['urlHash'], f'{BASE}thumbs/npc2/bbbbbbbb.webp')
         self.assertEqual(self.r['urlMissing'], ['', '', '', '', ''])
 
     def test_fallback_is_the_initial_unchanged(self):
@@ -271,7 +272,7 @@ class Page(unittest.TestCase):
         self.assertEqual(self.r['zeroCalls'], ['api:/api/models3d', f'fetch:{BASE}thumbs/manifest.json', f'fetch:{BASE}thumbs/npc/manifest.json'])
 
     def test_one_picture(self):
-        url = f'{BASE}thumbs/npc/{h("cs_andrea")}.webp'
+        url = f'{BASE}thumbs/npc2/{h("cs_andrea")}.webp'
         self.assertEqual(self.r['oneCalls'], ['api:/api/models3d', f'fetch:{BASE}thumbs/manifest.json', 'renderMain'])
         for html, pick in ((self.r['one'], cards), (self.r['oneCl'], rows)):
             got = pick(html)
@@ -281,10 +282,10 @@ class Page(unittest.TestCase):
             self.assertIn('data-pa-av="andrea"', a)                    # the initial stays underneath
             self.assertNotIn('data-npcf', got['mandy'])                # no picture for Mandy: her initial alone
             self.assertIn('<span class="pa-av" data-pa-av="mandy" aria-hidden="true">M</span>', got['mandy'])
-            self.assertIn('<p class="note npcf-note"><b>Preview</b> <span>Point at a face, tap it or move to it with Tab to see it bigger.</span></p>', html)
+            self.assertIn('<p class="note npcf-note"><b>Preview</b> <span>Point at a face, tap it or move to it with Tab to see it bigger.</span> <span>Some pictures show the head without its hair. Picking the look still brings the hair.</span></p>', html)
 
     def test_models_list_wins(self):
-        self.assertEqual(self.r['m3d'], [f'{BASE}m/thumbs/npc/{h("cs_mandy")}.webp', ''])
+        self.assertEqual(self.r['m3d'], [f'{BASE}m/thumbs/npc2/{h("cs_mandy")}.webp', ''])
 
     def test_a_list_that_did_not_come_is_said_and_asked_for_again(self):
         r, asked = self.r, ['api:/api/models3d', f'fetch:{BASE}thumbs/manifest.json']
@@ -298,7 +299,7 @@ class Page(unittest.TestCase):
         self.assertIn('class="npcf-img"', r['later'])
         self.assertNotIn('npcf-retry', r['later'])
         self.assertEqual(r['retry'], [['api:/api/models3d', 'renderMain', f'fetch:{BASE}thumbs/manifest.json', 'renderMain'],
-                                      f'{BASE}thumbs/npc/{h("cs_andrea")}.webp'])
+                                      f'{BASE}thumbs/npc2/{h("cs_andrea")}.webp'])
 
 
 SHEET_JS = r"""
@@ -325,7 +326,7 @@ console.log(JSON.stringify(out));
 
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
 class WardrobeSheet(unittest.TestCase):
-    URL = f'{BASE}thumbs/npc/{h("cs_andrea")}.webp'
+    URL = f'{BASE}thumbs/npc2/{h("cs_andrea")}.webp'
 
     @classmethod
     def setUpClass(cls):
@@ -352,6 +353,24 @@ class Static(unittest.TestCase):
     def test_loaded_before_the_page(self):
         html = (UI / 'index.html').read_text(encoding='utf-8')
         self.assertLess(html.index('src="npcfaces.js"'), html.index('src="app.js"'))
+
+    def test_one_picture_for_a_group_is_said(self):
+        """1.71.0 (horizon.7, Discord, 31 Dec 2026: "shes black on SG image. load her in shes pale as anything"): a shared
+        look of a model that is many people says its picture is the group's; a story character's doesn't."""
+        i = APP.index('  const npcfShared = ')
+        shared = APP[i:APP.index('\n', i)]
+        got = node("const F = require(process.argv[1]);\n" + shared + """
+          const html = note => F.html({name: 'Hailee', url: 'https://a.example/x.webp', fallback: '<i>H</i>', note});
+          console.log(JSON.stringify({shared: [{fullBody: true, model: 's_f_x_pg_stripclubdancers_00'}, {fullBody: true, model: '0x08df843e0d78a193'},
+            {fullBody: true, model: 'cs_vicki'}, {model: 's_f_x_pg_stripclubdancers_00'}].map(npcfShared), with: html('A & B'), without: html('')}));""", NF)
+        self.assertEqual(got['shared'], [True, True, False, False])
+        self.assertIn('<span class="npcf-big-t">A &amp; B</span>', got['with'])
+        self.assertNotIn('npcf-big-t', got['without'])
+        texts = [re.search("const %s = '([^']+)'" % n, APP).group(1) for n in ('NPCF_SHARED', 'NPCF_GROUP')]
+        for lang in LANGS:
+            d = json.loads((UI / 'i18n' / (lang + '.json')).read_text(encoding='utf-8'))
+            for text in texts:
+                self.assertTrue(look(d, text), (lang, text))
 
     def test_host_gives_the_face(self):
         """The new Wardrobe's host (nw3CharLooks) hands each look its picture; the manifest reader keeps the list."""

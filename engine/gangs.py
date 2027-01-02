@@ -131,6 +131,11 @@ tell a pickup that didn't register from one not tried yet. Every hideout whose w
 marked when the save holds it not found (the pairing above; 115 game-written saves). A location with a watch and other
 items left gets watchAfter, the basis it will have once the others are taken, and watchMapped, so the page says which.
 Not tested on a PS5: the garment and key written by the clear.
+A SAFE TOO (1.71.0; sk666 in GitHub #314 and phheruhl on Discord, both Palmer: the safe emptied in the game long ago and
+the watch picked up, and after a load neither is recorded, so the clear refused it over the safe): a hideout with nothing
+left but its watch and safes is offered when the watch has a basis (watchAfter), with 'safeToo' (the safes' names). The
+clear takes those slots like the watch's, each counted once in uniqueitemsfound, as the game counts a safe (A5's saves);
+the safe's cash isn't given. Never part of 'all': the save can't tell a safe that was emptied from one that wasn't.
 
 WHICH 39 COUNT (settled in round 16)
   PowerPyx lists the 39 by gang in the game's menu order, with their map names: Kingfishers 3, Kolt & Associates 5,
@@ -272,6 +277,28 @@ CRACKED = {0x7fc09fac: ('frontcriminalbarbershopdrugs', 'confirmed')}
 # operations per gang on the GANGS pages (PowerPyx's 39; they sum to the checklist's 39)
 TOTALS = {'kingfishers': 3, 'koltandassociates': 5, 'm7': 2, 'lapolillanegra': 2, 'finalchapter': 4, 'san4san': 5, 'ptty': 2,
           'guardiabrothers': 3, 'criminal': 13}
+# owner -> its place on the map of ui/map/places.json ('operations', GTAVIMap's place id), matched by name and, for the three
+# the map names otherwise (M7 Compound, Backroom Weed Front, Cigar Import Front), by the hint: the 39 and the Illegal
+# Goods Store, which the 100% doesn't need
+PLACES = {
+    'compoundkingfishersfishingshacks': 'w7axo3', 'compoundkingfishersbreedingcamp': '6ie069',
+    'compoundkingfishersseedymotel': 'l45llg', 'compoundkoltbowlingalley': '1p11o1k', 'compoundkoltworkvangarage': 'yj1cri',
+    'compoundkoltabandonedhotel': '1c0bto9', 'compoundkoltandassociatesdocks': '1hc99x6', 'compoundkoltstashhouse': 'kn9lbl',
+    'compoundm7junkyard': 'xzyh91', 'compoundm7weedgrow': '1f07m57', 'compoundlapolillanegrafishwarehouse': 'obgb22',
+    'compoundlapolillanegrasafehouse': '1ag1ac1', 'compoundfinalchaptermethfacility': '1lky7sk',
+    'frontfinalchapterbikerbar': '1wws0dg', 'compoundfinalchaptercarwash': '11an1dz',
+    'compoundfinalchapterclubhouse': '1qtxxgc', 'compoundsan4sanrecordingstudio': '18a143y',
+    'compoundsan4sandrughouse': '1g81d0c', 'frontsan4sanrareshoes': '1glf1fh', 'compoundsan4sanimportgarage': 'wzf3ad',
+    'compoundsan4santowerblock': '1uet3iu', 'compoundpttyhouselockup': '1qpbrux',
+    'compoundpttyabandonedcommunitycenter': '1c97fzu', 'compoundguardiabrothersboatyard': 'w0tdew',
+    'compoundguardiabrothersstagingpoint': '14w7s2t', 'compoundguardiabrothersdistributioncenter': '1apb10y',
+    'frontcriminalexoticanimals': '7sopjh', 'compoundcriminalgraffitilab': 'rf547e',
+    'compoundcriminalindustrialweedgrow': '1xw72am', 'compoundcriminalvehiclechopshop': '1gzxxp1',
+    'compoundcriminalweaponsexport': 'jtmvis', 'frontcriminalcigarimport': '1tttqwt',
+    'compoundcriminalcartheftring': '1ujaghc', 'compoundcriminalecstasygarage': 'patzvq',
+    'compoundcriminaldrugkingpin': '1sdrzes', 'frontcriminalgasstationmeth': '164kojp',
+    'compoundcriminalmushroomgrow': 'eecur3', 'frontcriminalbarbershopdrugs': '1ly93vq', 'compoundcriminalnarcoboatrunner': 'dbzj0h',
+    'compoundpttyillegalgoodsstore': '1n67lrh'}
 # owner -> (number in the game's menu order as PowerPyx lists it, name on the map), for the 39 that count
 MAP_NAMES = {
     'compoundkingfishersfishingshacks': (1, 'Fishing Shacks'), 'compoundkingfishersbreedingcamp': (2, 'Sunrise RV Park'),
@@ -524,6 +551,7 @@ def read(b):
                           'nameConfidence': CRACKED[o][1] if o in CRACKED else ('known' if isinstance(name, str) else 'unknown'),
                           'gang': gang, 'kind': kind, 'label': map_name, 'mapName': map_name if counted else None,
                           'operation': label, 'counted': counted, 'countedWhy': why, 'menuOrder': order, 'hint': hint,
+                          'place': PLACES.get(own),
                           'state': _state(cleared, hits or items, discovered, tipped, e is not None),
                           'discovered': bool(discovered), 'cleared': bool(cleared), 'hits': hits, 'itemsFound': items,
                           'items': slots, 'enterprise': rec, 'mapFlags': None if f is None else '0x%x' % f, 'inSync': sync,
@@ -539,6 +567,12 @@ def read(b):
     for o, (slots_left, basis) in _watch116(b, locations).items():
         x = next(x for x in locations if x['owner'] == o)
         x.update(canClear=True, clearWhy=None, watch116=slots_left, watch116Basis=basis)
+    for x in locations:                                # A SAFE TOO (1.71.0): picked by itself only, on the player's word
+        left = [sl for sl in x['items'] if sl['item'] and not sl['taken']]
+        safes = [sl['item'] for sl in left if str(sl['item']).endswith('Safe')]
+        if x['clearWhy'] == 'items_left' and x.get('watchAfter') and safes \
+                and len(safes) + sum(sl['item'] in WATCH_LABELS for sl in left) == len(left):
+            x.update(canClear=True, clearWhy=None, watch116=[sl['slot'] for sl in left], watch116Basis=x['watchAfter'], safeToo=safes)
     gangs = []
     for key, q, display, cat in GANGS:
         counters = {k: stat(base, q) for k, base in PER_GANG}
@@ -608,8 +642,8 @@ def _clear_found(b, want):
     import checklist
     r = read(b)
     offered = {x['id']: x for x in r['locations'] if x['canClear']}
-    if want == 'all':                                   # a 'give' hideout only when picked by itself (PALMER)
-        ids = sorted(i for i, x in offered.items() if x.get('watch116Basis') != 'give')
+    if want == 'all':                                   # a 'give' hideout, or one with a safe left, only when picked by itself
+        ids = sorted(i for i, x in offered.items() if x.get('watch116Basis') != 'give' and not x.get('safeToo'))
     else:
         if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
             raise fl.FeatureError('bad_request')
@@ -679,7 +713,8 @@ def _clear_found(b, want):
             st.set('successfulhits', 0, 1, lab + ': successful hits', o)
         for slot in x.get('watch116') or []:
             q = int(slot, 16)
-            if not st.set(B_SLOT_TAKEN, q, True, lab + ': watch picked up', o):
+            seen = next((sl['item'] for sl in x['items'] if sl['slot'] == slot), None)
+            if not st.set(B_SLOT_TAKEN, q, True, lab + (': watch picked up' if seen in WATCH_LABELS or not x.get('safeToo') else ': safe emptied'), o):
                 raise fl.FeatureError('layout_changed')
             st.set('uniqueitemsfound', 0, (st.value('uniqueitemsfound', 0, o) or 0) + 1, lab + ': items found', o)
     sums = {}

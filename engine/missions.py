@@ -60,7 +60,10 @@ CHAPTERS AND ORDER
 
 CURRENT CHAPTER
   ContentTags (socialposts.chapter): flowchapterN is the chapter being played. Up next is the first main mission of
-  that chapter, in the list's order, that the save hasn't done.
+  that chapter, in the list's order, that the save hasn't done. 1.71.0: a mission with PASSED_BY or more main missions
+  after it done already was passed by, and the first one ahead is named instead. In 22 different story states South
+  Leonida Real Estate is left out by 5, Dubious Provenance by 4, Mami Knows Best by 2, and Behind on Payments and Caught
+  Slipping by 1 each, so "Up next" could name a mission for the rest of the game that no longer comes (GitHub #13).
 
 LOAD MENU PERCENTAGE
   totalprogressmade.story (checklist), the "Story" percentage on the load menu: 0.99 for each story record (type 1 and
@@ -74,6 +77,7 @@ import money
 import tasks
 
 FEATURE = 'missions'
+PASSED_BY = 6                                      # see CURRENT CHAPTER
 B_MEDAL, B_TIME = fl.joaat('highestmedal'), fl.joaat('bestcompletiontime')
 
 
@@ -221,6 +225,20 @@ def _bios():
     return out
 
 
+def _chapter_titles():
+    import missiontext
+    return {str(n): t for n, t in missiontext.CHAPTERS.items()}
+
+
+def _about(mid):
+    """The mission's text in the page's other languages, and the English one where it has no 'bio' (missiontext.py,
+    missiontext_i18n.py), or None."""
+    import missiontext
+    import missiontext_i18n
+    return {k: v for k, v in (('en', missiontext.EN.get(mid)), ('pt-BR', missiontext.PT.get(mid)),
+                              *((lang, t.get(mid)) for lang, t in missiontext_i18n.TEXT.items())) if v} or None
+
+
 def _stats(save):
     """{owner hash: (highest medal, best time ms)} from the stats section, or {} when it can't be read."""
     try:
@@ -277,7 +295,8 @@ def read(b):
     """The Missions tab: chapters with their missions and what this save has done. Read only.
     {known, percent, records, percentFromRecords, chapter, chapterDone, upNext, chapters: [{n, done, of, optionalDone,
     optionalOf}], missions: [{id, title, chapter, order, optional, done, source, parts, partsDone, bestTime, bio,
-    bioSource ('game', 'gtabase-summary' or None)}],
+    bioSource ('game', 'gtabase-summary' or None), about ({'pt-BR', and 'en' where bio is None})}],
+    chapterTitles: {'1': the chapter's name}
     unknown: [record ids the list doesn't name]}. known False: the save's completion records can't be read (then nothing
     is marked done and the page says so)."""
     save = fl.Save(b)
@@ -300,7 +319,8 @@ def read(b):
                     'optional': m['optional'], 'done': done, 'source': src,
                     'parts': len(states), 'partsDone': n_done if known else 0,
                     'bestTime': (sum(times) if all(times) else 0) if done else 0,
-                    'bio': bios.get(m['bio'], (None, None))[0], 'bioSource': bios.get(m['bio'], (None, None))[1]})
+                    'bio': bios.get(m['bio'], (None, None))[0], 'bioSource': bios.get(m['bio'], (None, None))[1],
+                    'about': _about(m['id'])})
     chapters = []
     for c in CHAPTERS:
         ms = [x for x in out if x['chapter'] == c]
@@ -315,10 +335,12 @@ def read(b):
     nxt = None
     if known and cur:
         left = [x for x in out if not x['optional'] and not x['done'] and x['chapter'] >= cur]
-        nxt = left[0]['id'] if left else None
+        done_at = [i for i, x in enumerate(out) if x['done'] and not x['optional']]
+        ahead = [x for x in left if sum(1 for i in done_at if i > out.index(x)) < PASSED_BY]
+        nxt = (ahead or left)[0]['id'] if left else None
     story = [h for h, t in recs.items() if t in (1, 3)]
     return {'known': known, 'percent': _percent(save), 'records': len(story) if known else None,
             'percentFromRecords': tasks.percent_for(len(story)) if known else None,
             'chapter': cur, 'chapterDone': ch[1] if ch else None, 'upNext': nxt,
-            'chapters': chapters, 'missions': out,
+            'chapters': chapters, 'chapterTitles': _chapter_titles(), 'missions': out,
             'unknown': sorted(fl.hexid(h) for h in story if h not in RECORDS)}

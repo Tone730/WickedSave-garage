@@ -386,7 +386,7 @@ class Languages(unittest.TestCase):
 
     def test_every_language(self):
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for f in files:
             d = json.loads(f.read_text('utf-8'))
             for k in self.TEXTS:
@@ -446,7 +446,7 @@ class ActionNames(unittest.TestCase):
         """The buttons' actions (button('...'), data-xbox-action="...", a problem card's xboxAct) are either done in the
         page or on the list, so no button of the page went quiet."""
         import re
-        local = {'stop-wait', 'place', 'next', 'upload', 'send-edits', 'restore', 'kept-open', 'kept-more', 'put-back'}
+        local = {'stop-wait', 'place', 'next', 'upload', 'send-edits', 'restore', 'kept-open', 'kept-more', 'put-back', 'send-pc'}
         listed = set(json.loads(re.search(r'const CLOUD_ACTIONS = (\[[^\]]*\]);', XB).group(1).replace("'", '"')))
         used = set(re.findall(r"button\('([a-z-]+)'", XB)) | set(re.findall(r'data-xbox-action="([a-z-]+)"', XB + JS)) \
             | set(re.findall(r"xboxAct: '([a-z-]+)'", JS)) | set(json.loads(re.search(r'const RETRYABLE = (\[[^\]]*\]);', XB).group(1).replace("'", '"')))

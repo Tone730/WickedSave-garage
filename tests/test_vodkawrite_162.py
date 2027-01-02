@@ -288,7 +288,7 @@ class Page(unittest.TestCase):
                     self.assertTrue(d.get(t) and d[t] != t, (lang, t))
                     self.assertNotIn('\u2014', d[t], (lang, t))
                     self.assertEqual('VODKA' in d[t], 'VODKA' in t, (lang, t))
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
 
     def test_the_error_keeps_what_the_engine_said(self):
         self.assertIn("if (data && data.vodka && typeof data.vodka === 'object') e.vodka = data.vodka;", JS)
@@ -301,7 +301,7 @@ class Page(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
     def test_the_lines_under_why(self):
         block = between('  const pbPath = ', '  // what a zip or folder with no story save holds')
-        script = r"""const esc = s => String(s ?? ''), PLAT_DAMAGED = 'damaged';
+        script = r"""const VK = t => t, esc = s => String(s ?? ''), PLAT_DAMAGED = 'damaged';
 const ERR = {platform_slot_mismatch: 'mismatch'};
 """ + block + r"""
 console.log(JSON.stringify({

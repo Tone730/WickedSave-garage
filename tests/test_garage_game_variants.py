@@ -51,7 +51,7 @@ class TheData(unittest.TestCase):
         self.assertEqual(gvar.CONFIG[COMET7, HARDTOP], 4)
         self.assertEqual(standout.kind(COMET7, HARDTOP), 'look')
         self.assertEqual(g._standout_build(COMET7, HARDTOP, r)['preset'], HARDTOP)
-        self.assertEqual({gvar.CONFIG[k] for k in gvar.LOOKS}, {4, 18, 6, 8, 5})    # 8: the pig police Impaler, 5: the Anime Akane (1.57.0)
+        self.assertEqual({gvar.CONFIG[k] for k in gvar.LOOKS}, {4, 18, 6, 8, 5, 14, 9, 2})    # 8: the pig police Impaler, 5: the Anime Akane (1.57.0), 14, 9, 2: the army's, the N.O.O.S.E. and the Military Police '92 Patriot (1.71.0)
         for (mh, key), rec in list(gvar.LOOKS.items()) + list(gvar.STANDOUTS.items()):
             self.assertFalse(g.OMITTED_PARTS.intersection(rec['parts']) or standout.TRACKER_PARTS.intersection(rec['parts']))
             self.assertEqual(rec['children'], tuple(g._vehicle_child_rows(mh)))
@@ -77,10 +77,18 @@ class TheData(unittest.TestCase):
             self.assertNotIn(mh, gs.STOCK)
             self.assertNotIn(mh, gd.DONORS)
             self.assertEqual((d['spec'], d['source']), (J(m['name'] + '_base_spec'), 'gamedata'))
-            self.assertNotIn(m['class'], ('Watercraft', 'Trains', 'Trailers', 'Unclassified', 'Industrial', 'Trucks'))
+            if m['name'] != 'guardiantx2':                       # 1.71.0: the one truck, asked for by eight players
+                self.assertNotIn(m['class'], ('Watercraft', 'Trains', 'Trailers', 'Unclassified', 'Industrial', 'Trucks'))
             self.assertNotIn(m['name'], ('wheelchair', 'crane', 'dzy200', 'dzy80'))
             words = struct.unpack('<%dI' % (len(bytes.fromhex(d['parts_hex'])) // 4), bytes.fromhex(d['parts_hex']))
             self.assertFalse(g.OMITTED_PARTS.intersection(words) or standout.TRACKER_PARTS.intersection(words))
+
+    def test_guardian_tx2_has_a_parts_record(self):
+        """Discord (lividkilla66, roman022_, blufromspace): added without one, nothing on it could be changed. It is the
+        crew cab with the pickup bed, the game's configuration 2."""
+        d = gvar.GAME_STOCK[0x70cb15b3]
+        self.assertEqual((d['configNumber'], d['words'], d['preset']), (2, 138, 0))
+        self.assertEqual(len(d['parts_hex']), 138 * 8)
 
     def test_police_spec_table(self):
         self.assertEqual(g.POLICE_SPEC[BISON], 0x70612be3)                # bison1800_police_spec (#155)

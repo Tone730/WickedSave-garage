@@ -28,11 +28,13 @@ export const EVENTS = Object.freeze({
   'photo:close': 'lighting',      // {}
   'quality:change': 'index',      // {quality, hdplus}: hdplus true when High uses the HD+ tier (ctx.prefs 'hdplus')
   'look:wear': 'looks',           // {look, source}: load a whole look as a new draft (builder applies 'load')
-  'check:result': 'builder',      // {who, pieces: {id: status}, blocking: [codes]}
+  'check:result': 'builder',      // {who, pieces: {id: status}, blocking: [codes], noRoom: [ids]}
   'write:request': 'index',       // {who}: Write to save pressed (builder stages it)
   'write:done': 'builder',        // {who, ok, code}
   'share:open': 'index',          // {}
   'hairs:open': 'browse',         // {} (1.70.0): the Hairstyles panel, on the 3D view (lighting opens it)
+  'fabric:open': 'builder',       // {id} (1.71.0): the Clothes colours panel for a worn piece (lighting opens it)
+  'dye:open': 'lighting',         // {} (1.71.0): NPC clothes, only those that can change their colour
   'toast': 'any',                 // {text, kind, undo}: a short message (text in English, translated by the page)
   'announce': 'any',              // {text}: read by screen readers (the live region)
   'error': 'any',                 // {module, code, detail}

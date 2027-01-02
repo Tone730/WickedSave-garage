@@ -36,6 +36,7 @@ const helpLink = (g, e, t) => `<button data-act="go" data-view="help" data-help=
 const guideLink = (topic, text = 'Read more on savegarage.dev') => `<a data-guide="${topic}" href="https://savegarage.dev" target="_blank" rel="noopener noreferrer">${text}</a>`;
 const HELP_ERR = {console_not_found: ['connect', 'not-found'], pair_failed: ['connect', 'not-listed'], upload_failed: ['send', 'nw']};
 const GUIDE_ERR = {pair_failed: 'ce-112025', upload_failed: 'nw', xbox_not_jsav: 'not-jsav', permission: 'linux'};
+const VK = t => t;                                          // the page's own puts Tequila in for a Tequila folder
 const badRequestMessage = (part, field) => `The edit for ${part} didn’t match this save.`;
 """
 MODULE = between(JS, '  // GarlicSaves limits the jobs it takes', '  const IPV4_KEY')
@@ -70,6 +71,41 @@ class Mapping(unittest.TestCase):
         self.assertIn('sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004', json.dumps(out[4]['steps']))
         for p in out:
             self.assertNotRegex(p['title'], HEX)
+
+    def test_another_error_for_the_save_list_says_to_restart(self):             # 1.71.0 (hcztn on Discord, 14.42)
+        out = node("""const p = problemOf({code: 'download_failed', detail: 'ValueError: A0 failed: 0x809f8300'}, {kind: 'download'});
+          console.log(JSON.stringify([p, problemOf({code: 'download_failed', detail: 'A0 did not complete'}, {kind: 'download'})]));""")
+        self.assertEqual([p['key'] for p in out], ['ps5_list_error', 'download_failed'])
+        self.assertIn('Restart PS5', ' '.join(map(str, out[0]['steps'])))
+        self.assertIn('0x809f8300', out[0]['raw'])
+        self.assertEqual(out[0]['fix']['act'], 'download')
+
+    def test_windows_refusing_a_file_is_not_the_linux_card(self):                # 1.71.0 (halluci__nate, 30 Dec 2026)
+        for kind in ('download', 'patch', 'upload'):
+            out = node("""const d = "PermissionError(13, 'Access is denied', None, 5, None)";
+              console.log(JSON.stringify(['win', 'linux'].map(os => problemOf({code: 'internal', detail: d}, {kind: '%s', os}))));""" % kind)
+            win, linux = out
+            self.assertEqual(win['title'], 'Windows blocked something Save Garage needs')
+            self.assertNotIn('sysctl', json.dumps(win))
+            self.assertNotIn('Linux', json.dumps(win))
+            self.assertIn('antivirus', json.dumps(win['steps']))
+            self.assertIn('Access is denied', win['raw'])
+            self.assertIn('sysctl', json.dumps(linux['steps']))
+
+    def test_no_way_to_the_ps5_is_not_a_ps5_that_stopped_sending(self):          # 1.71.0
+        out = node("""const d = 'OSError: [Errno 65] No route to host';
+          console.log(JSON.stringify([
+          problemOf({code: 'download_failed', detail: d}, {kind: 'download', os: 'mac'}),
+          problemOf({code: 'download_failed', detail: 'OSError: [WinError 10065] A socket operation was attempted to an unreachable host'}, {kind: 'download', os: 'win'}),
+          problemOf({code: 'download_failed', detail: 'OSError: [Errno 113] No route to host'}, {kind: 'download', os: 'linux'}),
+          problemOf({code: 'download_failed', detail: 'ConnectionRefusedError: [Errno 61] Connection refused'}, {kind: 'download', os: 'mac'})]));""")
+        self.assertEqual([p['key'] for p in out], ['download_no_route'] * 3 + ['download_failed'])
+        self.assertIn('Local Network', json.dumps(out[0]['steps'][0]))
+        self.assertIn('macOS', out[0]['why'])
+        for p in out[1:3]:
+            self.assertNotIn('Local Network', json.dumps(p['steps']))
+            self.assertNotIn('Mac', p['why'])
+            self.assertEqual(p['title'], 'This computer couldn’t reach your PS5')
 
     def test_the_fix_is_the_action_that_failed(self):
         out = node("""const f = (c, kind, ctx) => problemOf({code: c}, {kind, ...ctx}).fix;
@@ -255,7 +291,7 @@ class EveryTextInEveryLanguage(unittest.TestCase):
     def test_every_card_text_in_every_language(self):
         texts = card_texts()
         self.assertGreater(len(texts), 150)
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         missing = {code: [t for t in texts if not d.get(t)] for code, d in LANGS.items()}
         self.assertEqual({c: m for c, m in missing.items() if m}, {})
         for code, d in LANGS.items():

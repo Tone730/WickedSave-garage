@@ -250,7 +250,8 @@ class Page(unittest.TestCase):
 
     def test_warning_and_fix_are_on_the_page(self):
         js = self.JS
-        self.assertIn('${sbNote(s.file)}', js)
+        self.assertIn('${sbFold(s.file)}', js)                # 1.71.0: folded under one line that says what it is about
+        self.assertIn('const note = sbNote(file);', js)
         self.assertIn('${gearUp}', js)
         self.assertIn("cp3Fold('compStoryBlock'", js)
         self.assertIn('data-act="sb-pick"', js)
@@ -268,7 +269,7 @@ class Page(unittest.TestCase):
               'Takes out {0} of the clothes the story gives or sells for this mission, so the game can hand them out again.',
               'Chapter {0}, not finished in this save.', 'No story mission this save hasn’t finished has its items owned already.']
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for f in files:
             d = json.loads(f.read_text(encoding='utf-8'))
             for s in en:

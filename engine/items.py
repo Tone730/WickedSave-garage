@@ -1,7 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Add items from the item catalogue (itemcatalog.py) to Lucia's or Jason's inventory: clothing and accessories in every
 colour, cosmetics, piercings, hair and tattoos, phone cases and mods, weapons with their editions, weapon parts, camos
-and metal finishes (Save Garage feature module, the Edit step's Wardrobe and gear section).
+and metal finishes (Save Garage feature module, the Edit step's Clothes and outfits section).
 
 THE CATALOGUE (dev_scratch/gen_itemcatalog.py, from research_scratch/megasave/notes/item-catalogue.tsv)
   Every item seen in the owner's game-written saves, the "100%" save and the mega save (thanks to slaysohard on Discord
@@ -25,7 +25,8 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
     kit under it (equipped) and the kit's factory parts under the kit (fitted), each holding 1 (itemcatalog.GUNS: the
     recipe, gundata.RECIPES where it has one); a thrown weapon at the unowned slot with the ammo row it comes with; the
     weapon in OwnedWeaponsHistory, in its sorted place (not for thrown weapons, as the game leaves them out);
-  * an edition kit: one main-list row under the gun, not equipped (the kit in use stays as it is); a gun's base kit
+  * an edition kit: one main-list row under the gun, not equipped (the kit in use stays as it is; a bat without a
+    kit gets it equipped, as 18 bats in game-written saves have the Candy Suxxx Bat); a gun's base kit
     the gun lacks: the kit with its factory parts, equipped only when the gun has no kit in use;
   * a part, camo or metal finish: one main-list row under the gun's base kit, not equipped (the part fitted stays),
     except the first one for a slot the kit has nothing fitted in, which is fitted (ONE FITTED PER SLOT below);
@@ -162,6 +163,8 @@ game loaded and saved again (2 Dec 2026). The other items, and whether they stay
 aren't tested yet. Removing the shop cosmetics (remove()) is tested on a PS5 by players: the shops worked again (albi,
 shadowrx_, WWRRRYYYYY, Spiker; see removing shop cosmetics below).
 """
+import contextlib
+import contextvars
 import json
 from collections import Counter, defaultdict
 
@@ -173,6 +176,7 @@ import itemcatalog
 import money
 import weapontypes
 import weaponunlocks
+from types import SimpleNamespace
 
 FEATURE = 'items'
 SEC = money.SEC_INV
@@ -208,15 +212,47 @@ GAME_MAX_KITS, GAME_MAX_PARTS, GAME_MAX_PER_SLOT = 3, 34, 5
 # the guns the game-written saves show with more kits than that, and the most kits seen on each (MORE VERSIONS ON SOME
 # GUNS): Duke 556, Duke 1922, Wortham W-10, Klose K17, Kozlov KZ-59, Girardi ES9, Hawk & Little .38, Fortune & Son
 # Laird 350, Fortune & Son Moreland 850, Zhang Wu Type 9. 1.69.0 (GitHub #589): the Klose K17 is 7, every version there is:
-# two players' saves held six from the game, and both had all seven after DWNPLY's K17 was added and one bought back
-GAME_KITS = {0x298d4e30: 8, 0x63701876: 6, 0x241c85a2: 6, 0x5875b5dc: 7, 0x5dd5e66d: 5,
-             0x362c337e: 4, 0xb0942fb7: 4, 0x13a8dc79: 4, 0xf238661c: 4, 0x817f229b: 4}
+# two players' saves held six from the game, and both had all seven after DWNPLY's K17 was added and one bought back. 1.71.0 (GitHub #907): the KZ-59 is 7 too, game-written
+# saves show 5; Data-Spirit's Nightmare couldn't go in without another version going out. The
+# Laird 350 is 6 for the same reason (GitHub #589, Hacoboh: the Hunter's Laird 350), its five variants and the standard one
+GAME_KITS = {0x298d4e30: 8, 0x63701876: 6, 0x241c85a2: 6, 0x5875b5dc: 7, 0x5dd5e66d: 7,
+             0x362c337e: 4, 0xb0942fb7: 4, 0x13a8dc79: 6, 0xf238661c: 4, 0x817f229b: 4}
 
 
 def kit_max(w):
     """The most kits gun w may hold after an add: what the game itself writes on it (GAME_KITS), never under
     GAME_MAX_KITS."""
     return max(GAME_MAX_KITS, GAME_KITS.get(w, 0))
+
+
+# {(who, gun): kits} before the same edit took versions out from under a gun (savedit: gunGear goes first). A gun a save
+# already holds past its bound could give a version up for another one, and then the other one was left out all the same:
+# the version was gone and nothing came for it (GitHub #589, Hacoboh). One out, one in never holds more than before.
+_KITS_BEFORE = contextvars.ContextVar('sg_gun_kits_before', default=None)
+
+
+@contextlib.contextmanager
+def kits_before(held):
+    tok = _KITS_BEFORE.set(dict(held or {}))
+    try:
+        yield
+    finally:
+        _KITS_BEFORE.reset(tok)
+
+
+def kits_held(b):
+    """{(who, gun): how many kits it holds}; a character whose inventory can't be read is left out."""
+    out = {}
+    try:
+        _, invs = guns._inventories(fl.Save(b).text(SEC))
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return out
+    for who, nth in guns.NTH.items():
+        try:
+            out.update({(who, w): g['kitRows'] for w, g in _State(invs[nth], who).guns.items()})
+        except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+            continue
+    return out
 
 ITEMS = {int(e['id'], 16): e for e in itemcatalog.ITEMS}
 GUNS = {int(w, 16): g for w, g in itemcatalog.GUNS.items()}
@@ -568,7 +604,8 @@ class _Plan:
             raise fl.FeatureError('gun_not_owned')
         if k in info['kits'] or (c.get('b') and info['base'] is not None):
             return 'has'
-        if info['kitRows'] >= kit_max(w):                        # WHAT ONE GUN HOLDS: left out, not refused
+        if info['kitRows'] >= max(kit_max(w), (_KITS_BEFORE.get() or {}).get((self.who, w), 0)):   # WHAT ONE GUN HOLDS: left out,
+                                                                 # not refused
             self.full.append((k, w))
             self.full_kits[w] = info['kitRows']
             return 'gun_full'
@@ -586,7 +623,10 @@ class _Plan:
                 info['baseRows'] += 1
                 info['slotRows'][_h(pslot)] += 1
         else:                                                    # an edition: owned, not in use
-            self.add(1, k, slot, info['row'])
+            bare = (GUNS.get(w) or {}).get('src') == 'game' and not (GUNS.get(w) or {}).get('kit')
+            eq = bare and not info['kitInUse']                   # 1.71.0: a bat has no kit of its own, the game uses its first one
+            self.add(1, k, slot, info['row'], eq=eq)
+            info['kitInUse'] = info['kitInUse'] or eq
             self.compendium.append(k)
         info['kits'].add(k)
         return 'add'
@@ -681,8 +721,8 @@ def worn_kits(b):
 
 HAIR_LEFT = {'lucia': 'Hair left out (Lucia), pick it in the Barber, which puts it on her looks too: %s',
              'jason': 'Hair left out (Jason), pick it in the Barber, which puts it on his looks too: %s'}
-VEST_LEFT = {'lucia': 'Body armour left out (Lucia), she already has a vest and the game keeps its colour; use Remove body armour under World first to pick a new colour in the game: %s',
-             'jason': 'Body armour left out (Jason), he already has a vest and the game keeps its colour; use Remove body armour under World first to pick a new colour in the game: %s'}
+VEST_LEFT = {'lucia': 'Body armour left out (Lucia), she already has a vest and the game keeps its colour; use Remove body armour under Lucia and Jason first to pick a new colour in the game: %s',
+             'jason': 'Body armour left out (Jason), he already has a vest and the game keeps its colour; use Remove body armour under Lucia and Jason first to pick a new colour in the game: %s'}
 
 
 def _hair_rows(entries):
@@ -1850,6 +1890,101 @@ def remove_vests(inv_txt, whos):
     return t2, out
 
 
+# ---------------------------------------------------------------- spare vests in the locker (GitHub #1035)
+# NotHGM's reading of 144 saves: a character has at most four vest rows, the one at slotid_wardrobe_armor_torso (the one
+# that gets worn) and one each at slotid_locker_armor_01, _02 and _03; no save has two in the same slot. In the saves of
+# one PS5 the three are used up and filled in any order (Jason had only _02), so each free slot is filled by itself.
+# A spare is the garment alone, as the game writes it: a wardrobe-list row under container_locker, quantity 1, not
+# equipped, WearStatusHashes 0. The armour points belong to the worn vest and stay as they are. Nothing is ever written at
+# the wardrobe's own slot (ONE VEST ROW). The garment is the one of a spare already there, else the black vest (_001), the
+# only one seen in a locker of a game-written save.
+LOCKER_VEST_SLOTS = tuple(J('slotid_locker_armor_%02d' % n) for n in (1, 2, 3))
+LOCKER_VEST = {'lucia': J('garment_s01_armortorsomilitary_fr1_000_001'), 'jason': J('garment_s01_armortorsomilitary_mr1_000_001')}
+
+
+def _spare_plan(inv, who):
+    """(the vest to add, [free locker slots], spares there now, container_locker's GUID) of one character. no_vest without
+    any vest row: a first vest is bought in the game. armour_layout when the vests or the locker aren't as the game
+    writes them, two spares in one slot included."""
+    rows = _vest_plan(inv, who)[2]
+    if not rows:
+        raise fl.FeatureError('no_vest')
+    spare = [r for r in rows if r['locker']]
+    used = [r['slot'] for r in spare]
+    v = guns._view(inv, who)
+    lockers = [r for r in v['rows'] if r['item'] == LOCKER]
+    if (len(set(used)) != len(used) or set(used) - set(LOCKER_VEST_SLOTS) or len(lockers) != 1 or lockers[0]['list'] != 1
+            or lockers[0]['parent_guid'] != v['root']):
+        raise fl.FeatureError('armour_layout')
+    return spare[0]['item'] if spare else LOCKER_VEST[who], [x for x in LOCKER_VEST_SLOTS if x not in used], len(spare), lockers[0]['guid']
+
+
+def spare_status(inv_txt):
+    """{who: {'have', 'max'} | {'problem': code}}: the spare vests in each character's locker. Read only."""
+    try:
+        _, invs = guns._inventories(inv_txt)
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, IndexError):
+        return {w: {'problem': 'armour_layout'} for w, _, _ in CHARACTERS}
+    out = {}
+    for who, _, nth in CHARACTERS:
+        try:
+            out[who] = {'have': _spare_plan(invs[nth], who)[2], 'max': len(LOCKER_VEST_SLOTS)}
+        except fl.FeatureError as e:
+            out[who] = {'problem': str(e)}
+        except (IndexError, KeyError, TypeError):
+            out[who] = {'problem': 'armour_layout'}
+    return out
+
+
+def fill_spare_vests(inv_txt, whos):
+    """A spare vest in every free locker slot of the characters in `whos`, in the Inventory section's text -> (new text,
+    {who: {'from', 'to', 'item', 'items': [before, after]}}) for those that had a free one, so a second run changes
+    nothing. Refused (FeatureError, nothing changed): no_vest, armour_layout, inventory_damaged, item_limit,
+    guid_overflow, verify_failed."""
+    top, invs = guns._inventories(inv_txt)
+    plans, out = {}, {}
+    for who in whos:
+        vest, free, have, locker = _spare_plan(invs[NTH[who]], who)
+        if not free:
+            continue
+        n = len(_column(invs[NTH[who]][money.K_ITEMS]))
+        if item_over(n, len(free), who):
+            raise item_limit(who, n, len(free))
+        plans[who] = [{'list': 4, 'item': vest, 'slot': x, 'parent': ('old', locker), 'qty': 1, 'eq': False,
+                       'extra': {K_WEAR: 0}} for x in free]
+        out[who] = {'from': have, 'to': have + len(free), 'item': vest, 'items': [n, n + len(free)]}
+    if not plans:
+        return inv_txt, {}
+    high, used, low = _console(invs)
+
+    def next_guid():
+        nonlocal low
+        while True:
+            low += 1
+            if low > M32:
+                raise fl.FeatureError('guid_overflow')
+            u = (high << 32) | low
+            if u not in used:
+                used.add(u)
+                return _signed(u)
+    laid = {w: _layout(SimpleNamespace(rows=plans[w]), invs[NTH[w]], next_guid) for w in sorted(plans, key=NTH.get)}
+    t2 = inv_txt
+    for who in sorted(plans, key=lambda w: -NTH[w]):             # Jason's inventory comes later in the text: it goes first
+        values, new_parents, new_items, _ = laid[who]
+        t2 = _edit(t2, NTH[who], invs[NTH[who]], values, new_parents, new_items, [])
+    top2, invs2 = guns._inventories(t2)
+    if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    if not _outside_unchanged(inv_txt, t2, {NTH[w] for w in plans}):
+        raise fl.FeatureError('verify_failed')
+    for who in plans:
+        values, new_parents, new_items, _ = laid[who]
+        _verify(invs[NTH[who]], invs2[NTH[who]], who, values, new_parents, new_items, [], None)
+        if _spare_plan(invs2[NTH[who]], who)[1]:                 # no slot is left free
+            raise fl.FeatureError('verify_failed')
+    return t2, out
+
+
 # ---------------------------------------------------------------- removing wardrobe garments (issue #116, luxury watches)
 def _garment_plan(inv, who, garments):
     """The wardrobe rows of `garments` (item hashes) in one character's inventory: ({4: positions}, [rows]). Each row must
@@ -2075,7 +2210,7 @@ def read(b):
 
 # ---------------------------------------------------------------- weapon variants on the Guns tab (1.57.0)
 # A player on Discord asked how to add "Donnie's revolver": Save Garage offered it, as Donnie's H&L .38, only under
-# Wardrobe and gear, Weapon parts, after picking the H&L .38. The Guns tab now lists every weapon variant (an edition,
+# Clothes and outfits, Weapon parts, after picking the H&L .38. The Guns tab now lists every weapon variant (an edition,
 # character, reward or shop finish: a catalogue kit that isn't a gun's base kit) for each character, with its type, and
 # a pick there is the same pick Weapon parts makes ({'owner', 'item', 'gun'} in this module's apply, which raises its
 # unlock state as weaponunlocks does: PS5-confirmed by Necrul for Donnie's H&L .38 and DWNPLY's K17).

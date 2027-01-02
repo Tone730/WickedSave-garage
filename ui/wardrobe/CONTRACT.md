@@ -32,7 +32,7 @@ contract"). The machine-readable block at the end is what tests/test_wardrobe3d_
 
 ## 1. How it loads (the card and the studio)
 
-- ui/app.js shows a card for the new Wardrobe at the top of Wardrobe and gear > Outfit editor (`nw3Html`): "Best choice",
+- ui/app.js shows a card for the new Wardrobe at the top of Clothes and outfits > Outfit editor (`nw3Html`): "Best choice",
   what is in it, and "Open the new Wardrobe" (`data-act="nw-open"`), which opens it as a studio over the window. Since
   1.70.0 there is no switch. The classic Outfit editor (`oeMain`) stays under the card until the new one was opened in this
   browser (localStorage `sg-wdx-preview`, '1'; `nw3Set`); from then on "Use the classic Outfit editor" (`nw-classic`) or
@@ -79,7 +79,7 @@ version query (`new URL(import.meta.url).search`).
 |---|---|
 | `contract` | 1 |
 | `version` | the page version string ('' when unknown) |
-| `demo` | true in the savegarage.dev web demo (no engine: Write to save is disabled with a reason) |
+| `demo` | true in the savegarage.dev web demo (no engine: Put in my save is disabled with a reason) |
 | `file()` | the open save's file name, '' without one |
 | `who()` | 'lucia' or 'jason' (the Wardrobe's character when the editor opened) |
 | `api(path, body?)` | the page's engine call: GET without body, POST JSON with one; resolves the JSON, rejects an Error with `.code` (and `.detail`) |
@@ -96,7 +96,9 @@ version query (`new URL(import.meta.url).search`).
 | `toast(text, kind)` | the page's toast ('ok', 'info', 'error') |
 | `outfitEditor(force?)` | Promise of `GET /api/outfit-editor?file=` for the open save (null without one) |
 | `editorDraft(who)` | a copy of the save's Outfit editor draft for a character: `{slots: {slotHex: target or null}, acknowledgeUnverified?, allowUntested?}` |
+| `errorText(code)` | the page's own words for an engine code (app.js ERR), for a write refused without a piece to blame; '' when it has none |
 | `stageSlot(who, slot, target, opts?)` | puts a target into that outfit slot of the draft (app.js oeSet: undo step, Saved outfits conflicts, auto check). The page's Save edits writes it. `opts`: `{allowUntested, acknowledgeUnverified}`, the character's two switches as the Outfit editor keeps them (set in the draft first; a key left out is left as it is) |
+| `checkWith(who, slot)` | what the check sends along so its `room` is right: `{looks?, also?}`, the look picked and the other outfits in the edits (1.71.0) |
 | `lastCheck()` | the page's last `/api/outfit-editor/check` result for the open save, or null |
 | `outfitSlots(who)` | the save's outfit slots, after `outfitEditor()`: `[{slot, number, listed, name, empty, pieces, free, edited, staged}]` (number as the Outfit editor counts them; name the game's outfit name or ''; free: a new outfit may go there (app.js oeFree); edited: changed in the edits; staged: 'add', 'replace', 'clear' when Saved outfits stages something there, else null); [] without a save |
 | `takeEdit()` | the saved outfit the page's "Change it in the Outfit editor" asked for (app.js oeOpen, Saved outfits: a ready-made or story outfit in this save, or a row of Your outfit slots), handed over once: `{who, slot, label, flag, allowUnwritten, kits: [[id, state]]}` as the Outfit editor shows that slot, else null. index.js makes it the character's draft in that slot (builder `load`), at mount and on every `update()` (editpremade-160) |
@@ -206,11 +208,13 @@ Names are `area:verb`. Payloads are plain objects; ids are 8-hex garment ids; `w
 | `photo:open` / `photo:close` | lighting | `{}` | index (hides the side panels) |
 | `quality:change` | index | `{quality, hdplus}` (hdplus: High with the HD+ tier, also `ctx.prefs.get('hdplus')`) | viewer |
 | `look:wear` | looks | `{look, source}` | builder (applies `load`) |
-| `check:result` | builder | `{who, pieces: {id: STATUS}, blocking: [code]}` | browse, index (footer) |
+| `check:result` | builder | `{who, pieces: {id: STATUS}, blocking: [code], noRoom: [id]}` | browse, index (footer) |
 | `write:request` | index | `{who}` (after index applied `{type: 'slot'}` with the slot picked in the Write sheet) | builder (stage) |
 | `write:done` | builder | `{who, ok, code}` (and `ids`, `names`, `need` on a refusal), exactly once per write:request, failures too (index waits 15 s, then says it failed) | index |
 | `share:open` | index, share | `{}` | share |
 | `hairs:open` | browse | `{}` (1.70.0) | lighting (opens the Hairstyles panel), index (closes the drawer or the full sheet over the 3D view) |
+| `fabric:open` | builder | `{id}` (1.71.0) | lighting (opens the Clothes colours panel for that piece), index (as `hairs:open`) |
+| `dye:open` | lighting | `{}` (1.71.0) | index (NPC clothes with only the pieces that can change their colour) |
 | `toast` | any | `{text, kind, undo}` (English text, index translates it; `undo`: true shows the shell's own toast with an Undo button that calls builder.undo, else the page's toast) | index |
 | `announce` | any | `{text}` (English) | index (live region) |
 | `error` | any | `{module, code, detail}` | index (logs; shows a quiet note) |
@@ -318,7 +322,7 @@ the garment, its colour and its status.
 Exports `ACTIONS` and `STATUS` (safe, added, experimental, refused, unknown). Instance: `mount(el)` (the Wearing
 strip: one chip per piece with thumbnail, name, status and way of wearing, and a take-off cross; since 1.60.0 the
 wear-style toggle, eye, pin and heart are in the selected piece's details under the strip), `apply(action)` ->
-bool (one undo step), `undo(who?)`, `redo(who?)`, `asSaved(who?)` -> bool (the draft is the outfit as the save has it), `diff(who?)` -> `{added: [id], removed: [id], changed: [{id, from,
+bool (one undo step), `undo(who?)`, `redo(who?)`, `asSaved(who?)` -> bool (the draft is the outfit as the save has it), `pieceName(id, who?)` -> its name as Wearing says it, or '', `diff(who?)` -> `{added: [id], removed: [id], changed: [{id, from,
 to}]}`, `target(who?)` -> the engine target, `status(id, who?)`, `check(who?)` -> Promise<CheckResult|null>,
 `stage(who?)` -> Promise<{ok, code}> (a refusal also carries `ids`, `names` and `need`: the pieces that stop it, their names, and the switch that lets them through, 'allow', 'untested', 'ack' or ''), `blockers(who?)` -> [{code, ids, need}] from the last check (1.60.0). Listens to item:try, look:wear, write:request; emits item:select, check:result,
 write:done, toast (what came off, with Undo), announce ("Put on X, took off Y"). The strip starts from what the save
@@ -389,14 +393,14 @@ What the shell draws and does:
   "Wearing" for screen readers) with no shell heading: the builder draws its own head (title, count, Clear all).
 - The footer (sticky at the bottom): "n pieces on." and one pill per status from the last `check:result` (icon and
   words, never colour alone), "Loading n of m" or "HD n of m" from `viewer:progress` (not on phones: lane A's stage
-  indicator says it there), Share (emits `share:open` only; the Share module opens its sheet on it), Write to save. On phones a tab bar: Looks,
+  indicator says it there), Share (emits `share:open` only; the Share module opens its sheet on it), Put in my save. On phones a tab bar: Looks,
   Browse, Wearing (with the number of pieces on), Share, Write.
-- Write to save opens the shell's Write sheet (a dialog in the footer region): in the demo it explains that writing
+- Put in my save opens the shell's Write sheet (a dialog in the footer region): in the demo it explains that writing
   needs the app and links `/download`; without a save or without pieces it says what to do first; else it lists what
   comes on, comes off and is worn differently (`builder.diff`), the status pills, the outfit slot (`host.outfitSlots`,
   the draft's slot else the first free one; a slot Saved outfits stages is refused), refused pieces block it, then "Add
   to my edits" applies `{type: 'slot'}`, emits `write:request` and waits for `write:done`. The result goes to the live
-  region and the page's toast ("It’s in outfit n now. Press Save edits to this save to write it."). The page's Save
+  region and the page's toast ("Done: it’s Outfit n. Now close the Wardrobe and press Save edits."). The page's Save
   edits bar writes it, unchanged.
 - Keys inside the editor, never while typing in a text box: Ctrl+Z undo, Ctrl+Shift+Z and Ctrl+Y redo, `/` search
   (opens the drawer or sheet first), `?` the shortcuts sheet, Esc closes Photo mode, the drawer, or lowers a full sheet.
@@ -598,16 +602,16 @@ breaks a caller.
   "events": ["store:change", "host:update", "char:change", "layout:change", "outfit:change", "item:try", "item:preview", "item:preview-end",
              "item:fav", "item:select", "viewer:pick", "viewer:ready", "viewer:progress", "viewer:lost", "camera:change",
              "light:change", "photo:open", "photo:close", "makeup:change", "quality:change", "look:wear", "check:result", "write:request",
-             "write:done", "share:open", "hairs:open", "toast", "announce", "error"],
+             "write:done", "share:open", "hairs:open", "fabric:open", "dye:open", "toast", "announce", "error"],
   "host": ["contract", "version", "demo", "file", "who", "api", "T", "esc", "lang", "experimental", "platform", "models3d", "loadModels3d",
-           "viewerModule", "quality", "setQuality", "guard", "toast", "outfitEditor", "editorDraft", "stageSlot", "lastCheck", "outfitSlots", "lost",
+           "viewerModule", "quality", "setQuality", "guard", "toast", "outfitEditor", "editorDraft", "stageSlot", "lastCheck", "errorText", "checkWith", "outfitSlots", "lost",
            "charLooks", "useCharLook", "goTo", "close", "npcLook", "pickModel", "wearNow", "wornNow", "takeEdit",
-           "makeupNow", "makeupUse", "myOutfits", "npcHairs", "hairNow", "useHair"],
+           "makeupNow", "makeupUse", "myOutfits", "npcHairs", "hairNow", "useHair", "fabricTakes", "fabricNow", "useFabric"],
   "strings": ["Best choice", "The new Wardrobe", "Open the new Wardrobe", "Use the classic Outfit editor",
               "The new Wardrobe couldn’t load. The classic Outfit editor is below. Reload the page to try again.",
-              "Save outfit", "Copy code", "Import code", "NPC hairstyles",
-              "Try things on. Nothing changes in your save until you write it.", "Write to save",
-              "Write this outfit to your save", "Keyboard shortcuts", "Outfits", "Browse", "Wearing"]
+              "Keep outfit", "Copy code", "Paste a code", "NPC hairstyles",
+              "Try things on. Your save stays as it is until you press Put in my save.", "Put in my save",
+              "Put this outfit in your save", "Keyboard shortcuts", "Outfits", "Browse", "Wearing"]
 }
 ```
 
@@ -651,7 +655,7 @@ breaks a caller.
     a shared-file fix made by lane H.
   - words: dev_scratch/i18n/delta_158_wdx_h.py (68 texts, 12 languages).
   - the contract's checked strings: the base shell's placeholder line ("The new Wardrobe is being built...") is gone
-    from the page; the footer's first line, Write to save, the Write sheet's title, Keyboard shortcuts and Wearing are
+    from the page; the footer's first line, Put in my save, the Write sheet's title, Keyboard shortcuts and Wearing are
     checked instead.
 
 - Contract 1, wdx-polish-157 (lane H's polish pass, additions only):
@@ -670,7 +674,7 @@ breaks a caller.
   - words: dev_scratch/i18n/delta_158_wdx_polish.py.
 
 - Contract 1, 1.70.0 (Outfits, codes and Hairstyles, additions only):
-  - the footer has "Save outfit", "Copy code" and "Import code" (`data-wdx-keep`) beside "Share..."; a share code pasted
+  - the footer has "Keep outfit", "Copy code" and "Paste a code" (`data-wdx-keep`) beside "Share..."; a share code pasted
     anywhere in the editor (Ctrl+V outside a text field) opens Import with the code read (index.js `onPaste`,
     `ctx.share.read(text)`). share.js also has `kits(outfit)`, `code(outfit)` and `copyCode(outfit?)`.
   - the Looks tab is named "Outfits"; the data names (`looks`, `data-wdx-panel-of="looks"`, `sg-wdx-looks`) stay.
@@ -683,6 +687,13 @@ breaks a caller.
     character's own head ('' or null: as the page says) and answers false when the assets have no strands for it.
     `host.npcLook(who).hair` is the look whose hair alone is picked.
   - bus: `hairs:open` {}, from browse's Hair category.
+
+- Contract 1, 1.71.0 (Clothes colours, additions only): fabrics.js (with fabrics-list.js, the generated list), a private
+  file of lighting.js as makeup.js is.
+  - host: `fabricTakes(id)` (whether a piece can get another colour or pattern; false until the page has the list, then a
+    `host:update` follows), `fabricNow(who)` -> `{staged, saved}`, each `{piece: a colour's id}` (staged: null for the
+    game's own), `useFabric(who, piece, id | null | undefined)` (undefined takes the pick out). Without them no button.
+  - ctx: `paint(id, root, THREE)`, set by lighting.js when nothing else set it: viewer.js calls it for each piece it draws.
 
 - Contract 1, 1.70.0 (HD textures and Make-up, additions only):
   - ctx: `setQuality(choice)` and `qualityState()` -> `{now, choices: [[value, English label]]}` (index.js; choice is
@@ -736,7 +747,7 @@ breaks a caller.
   are mixed from the tokens so the colour-vision sets reach them.
 - Contract 1, editpremade-160 (Discord 1581164989178187916: edit a saved ready-made outfit such as SWAT; additions
   only): host `takeEdit()`. index.js asks it at mount and after each `update()`, and loads the outfit it answers as
-  the draft in its own outfit slot (builder `load`, one undo step), so Write to save picks that slot. No event, module
+  the draft in its own outfit slot (builder `load`, one undo step), so Put in my save picks that slot. No event, module
   export or text changes in the editor.
 - Contract 1, npcdress-160 (the owner: dress the NPC swap models in both wardrobes; additions only): host `npcLook(who)`,
   `pickModel(who, id)`, `wearNow(who, kits)`, `wornNow(who)`, and `nowId` in `charLooks()`. The shell draws "Dressing
@@ -749,7 +760,7 @@ breaks a caller.
 - Contract 1, wdxnext-160 (the default-readiness pass and the players' feedback, additions only):
   - Wearing strip (builder): one low row of chips (about 56 px: picture, name, status, way of wearing, pinned and hidden
     marks, a pointer's take-off cross). Favourite, hide, keep and take off, and how it's worn, moved into the selected
-    piece's details under the strip (Esc closes them). "Problems and options" and the comparison's lists fold under
+    piece's details under the strip (Esc closes them). "Check these" (or "Options") and the comparison's lists fold under
     buttons in the strip's head. The strip is one Tab stop (roving tabindex; arrows, Home, End, Delete). A piece with no
     name says "Piece (no name yet)" and a way of wearing with no name "Style n"; codes only in the details or a tooltip.
   - Shell: the Wearing strip sticks just above the sticky footer (`--wdx-foot-h`, measured), and the stage row leaves
@@ -774,7 +785,7 @@ breaks a caller.
     holds Browse and Looks behind two tabs (`role="tab"`, `data-wdx-side-tab`, the store's `ui.panel` picks one; the
     phone keeps its tab bar and sheet, the side panel's parts joining the editor's grid with `display: contents`). The
     Wearing strip and the footer are one dock (grid areas `wear foot` side by side on desktop and compact, stacked on a
-    tablet): the status pills, Share and Write to save (the one primary action) at the strip's end; the footer's
+    tablet): the status pills, Share and Put in my save (the one primary action) at the strip's end; the footer's
     "n pieces on." only speaks while nothing is on (`data-wdx-empty` on `.wdx-sum`). Under 1024 px the side panel is the
     drawer (`data-wdx-drawer-toggle` controls `#wdx-side`). `ui.rail` is 'open' (phone 'closed'): Looks is drawn whole.
   - Bar: who you dress, Play as another character, Undo and Redo, and one More menu (`data-wdx-more`, its panel
@@ -819,7 +830,7 @@ order, each step its own commit, the suite green after each:
 
 1. Readiness: tools/wardrobe_steady.py (or lane I's tests/ui/wardrobe3d) passes against the new editor; the engine
    tests named in 02-audit.md 4.2 pass untouched; no console errors with the switch on at 1280 and 390 x 844, in
-   English and Arabic; Write to save checked on a PS5 save (outfit written, worn in game, kept after a game save).
+   English and Arabic; Put in my save checked on a PS5 save (outfit written, worn in game, kept after a game save).
 2. Default on, switch kept: `nw3On()` answers true when `sg-wdx-preview` is unset ('0' still turns it off), the switch
    reads "Use the classic Outfit editor" (inverted, same key). One release like this, so anyone stuck can go back.
 3. Saved outfits: its sub-tab mounts the same editor with `ui.panel` 'looks' and the Looks rail on "In this save"

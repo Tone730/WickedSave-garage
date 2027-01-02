@@ -183,6 +183,7 @@ const gaPropText = p => p.id, gaMoveSim = () => ({ok: [], final: new Map()}), ga
 const gaSirenOk = () => null, gaOwnerOk = () => '', gaPspecSends = () => false, gaTrunkOut = t => t, gaCondOk = () => false;
 const gaExpOn = () => true, gaUpCount = () => 0, mmFlatAdd = () => null, gaAddMods = a => a.mods, PM_BADGE = '';
 const PROPS = new Map([['1d285cdb', {id: '1d285cdb', kind: 'garage', owned: true, inGame: false}],
+  ['3bb3ec12', {id: '3bb3ec12', kind: 'garage', layout: 'mega', owned: true, inGame: true}],
   ['72254fb4', {id: '72254fb4', kind: 'garage', owned: true, inGame: true}]]);
 const MODELS = new Map([['aaaaaaaa', {model: 'aaaaaaaa', label: 'Emerus'}]]);
 const gaIndex = () => ({props: PROPS, byId: MODELS, standouts: new Map()});
@@ -210,10 +211,16 @@ out.free = gaPlan('f').free;
 S.garage.f.vehicles = [{key: 'k1', model: 'aaaaaaaa', spotId: '72254fb4:0', where: 'garage'}, {key: 'k2', model: 'aaaaaaaa', spotId: '72254fb4:1', where: 'garage'}];
 DRAFT = fresh();
 out.fullFirst = gaPlan('f').firstFree(false);
+// 1.71.0: the garage only edited saves own, with no place on the map, is filled last, wherever it is in the save
+S.garage.f = {maxVehicles: 40, vehicles: [], spots: [spot('3bb3ec12:0', 'garage_02', true), spot('72254fb4:0', 'garage_02', true)]};
+out.nameless = gaPlan('f').firstFree(false).id;
+S.garage.f.spots[1].free = false;
+out.namelessOnly = gaPlan('f').firstFree(false).id;
 
 // the Studio and the Mod shop: a ScooterBrothers call says so, any other layout keeps its words
-eval(take('  const ST_NO_WRITE =', '  // the plate: the Garage').replace(/^  const /gm, '  var '));
+eval((line('  const GA_CALL_GUNS =') + line('  const gaCallGuns =') + take('  const ST_NO_WRITE =', '  // the plate: the Garage')).replace(/^  const /gm, '  var '));
 out.called = stWhy({kind: 'car', v: {modEdit: false, modWhy: 'layout', callOnly: true}}, false);
+out.calledGuns = stWhy({kind: 'car', v: {modEdit: false, modWhy: 'layout', callOnly: true, guns: {edit: true}}}, false)[0];
 out.layout = stWhy({kind: 'car', v: {modEdit: false, modWhy: 'layout'}}, false);
 
 // the note under a call left off, and the question before taking a call off
@@ -239,12 +246,15 @@ class Page(unittest.TestCase):
         self.assertEqual(self.out['at'], '72254fb4:1')          # garage_02 fills from spot 2, as the game parks
         self.assertEqual(self.out['free'], 1)                   # Thompson Court's other spot; the Ocean Beach garage's aren't counted
         self.assertIsNone(self.out['fullFirst'])
+        self.assertEqual((self.out['nameless'], self.out['namelessOnly']), ('72254fb4:0', '3bb3ec12:0'))
 
     def test_called_vehicle_says_why(self):
         why, fix = self.out['called']
         self.assertIn('parked as a ScooterBrothers call', why)
         self.assertIn('players report the game then removes it when the save loads', why)
         self.assertIn('won’t be written', fix)
+        self.assertNotIn('guns', why)
+        self.assertTrue(self.out['calledGuns'].endswith(' Only its guns can be picked: open it in the Garage with Experimental on.'))   # 1.71.0, #969
         self.assertIn('doesn’t look the way Save Garage expects', self.out['layout'][0])
 
     def test_call_off_warns_and_asks(self):

@@ -22,6 +22,7 @@ import unittest
 
 import synth  # noqa: F401  (puts engine on sys.path)
 import charlooks as L
+from withmarks import setUpModule, tearDownModule  # noqa: E402,F401  (1.71.0: the looks with their marks)
 import charlooksdata as C
 import charlooksnpc as NPC
 import items
@@ -297,7 +298,8 @@ class Api(unittest.TestCase):
         # a few KB over the hand-made looks here; budget raised to match.
         # 1.69.0: with the outfits of the looks sent here (npcoutfits); 1.70.0: + Lucia's 82 nails (customnails), 4.5 KB
         # and every other outfit of the story characters sent here (npcoutfitsdata), 22 KB
-        self.assertLess(len(json.dumps(lazy)), 84_000)
+        # 1.71.0: and with the shirts, trousers and coats of those outfits (charlookscachem.py), 280 more outfits, 13 KB
+        self.assertLess(len(json.dumps(lazy)), 98_000)
         g = L.generated()
         for w in L.WHO:
             self.assertEqual([p for p in full['presets'][w] if p.get('gen')], g[w])
@@ -305,6 +307,7 @@ class Api(unittest.TestCase):
         self.assertEqual(set(x), {'id', 'name', 'model', 'src', 'gen', 'kind', 'faceOnly', 'tested', 'kits', 'parts', 'outfit', 'left',
                                   'npcOnly',                     # 1.60.0 (npcslot): pieces only NPCs can wear, a count
                                   'wears',                       # 1.69.0 (npcoutfits): the clothes made for it
+                                  'tattooBox',                   # 1.71.0: it brings tattoos, and the box leaves them out
                                   'skinUnsure',                  # 1.60.0 (npcskin): its skin may not match (Ali's has skin kits)
                                   'ownSkin',                     # 1.63.0 (lucskintoggle): the Keep own skin box is offered
                                   'coverage'})                   # 1.65.0 (cachecover): the cache-coverage summary ({'full', 'parts'})
@@ -314,7 +317,7 @@ class Api(unittest.TestCase):
         # 1.60.0 (npcskin): 'skinUnsure' on 281 looks, 5 KB. 1.62.0 (gangpeds): 90 more looks (PTT Youngin$, San4San
         # hairstyles), about 40 KB. 1.65.0: the catalogue kept growing, about 713 KB; plus (cachecover) a compact
         # 'coverage' summary on every look, about 125 KB. The cap is a bloat guard (lazy-loaded, not on the first page).
-        self.assertLess(len(json.dumps(g)), 1_060_000)     # 1.69.0: with each look's own clothes (npcoutfits) and the library's 105 looks
+        self.assertLess(len(json.dumps(g)), 1_120_000)     # 1.69.0: with each look's own clothes (npcoutfits) and the library's 105 looks; 1.71.0: 346 more outfits
         app = (ROOT / 'engine' / 'app.py').read_text(encoding='utf-8')
         self.assertIn("charlooks.read(b, lazy=True)", app)
         self.assertIn("path == '/api/charlooks/presets'", app)

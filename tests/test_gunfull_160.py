@@ -90,6 +90,38 @@ class TheBoundIsPerGun(unittest.TestCase):
         self.assertNotIn('%08x' % KALINGA, r['gunKitMax'])
 
 
+class AVersionForAnother(unittest.TestCase):
+    """1.71.0 (GitHub #589, Hacoboh: "Save garage deleted the fincredible but did not add the hunters laird"): a gun that
+    holds more versions than its bound gives one up for another in the same edit."""
+
+    def swap(self, out):
+        b = k17_save(CAMINOS, PTT, SAN4SAN, NITE, EJ)                      # six on it
+        with mock.patch.dict(items.GAME_KITS, {POLYMER: 4}):
+            v = offer(b, DWNPLY)
+            self.assertTrue(v['full'])
+            edit = {'items': kit_add('lucia', DWNPLY)}
+            if out:
+                edit['gunGear'] = {'remove': [{'owner': 'lucia', 'gun': v['gunKey'], 'item': PTT}]}
+            return savedit.apply(b, edit)
+
+    def test_one_out_one_in(self):
+        b, log = self.swap(True)
+        kits = kits_of(b)[0]
+        self.assertIn(DWNPLY, kits)
+        self.assertNotIn(PTT, kits)
+        self.assertEqual(len(kits), 6)
+        self.assertFalse(any(x.get('step') == 'gun_full' for x in log))
+
+    def test_nothing_out_nothing_in(self):
+        b, log = self.swap(False)
+        self.assertNotIn(DWNPLY, kits_of(b)[0])
+        self.assertTrue(any(x.get('step') == 'gun_full' for x in log))
+
+    def test_the_laird_takes_every_version(self):
+        laird = 0x13a8dc79
+        self.assertEqual(items.kit_max(laird), 1 + sum('13a8dc79' in v['g'] for v in items.VARIANTS))
+
+
 class Issue364(unittest.TestCase):
     def test_dwnplys_k17_goes_on_a_k17_with_three_kits(self):
         b = k17_save(CAMINOS, PTT)
@@ -232,10 +264,10 @@ class ThePage(unittest.TestCase):
                 'Not added, the gun already has as many versions as the game keeps on it:',
                 '1 gun part wasn’t added: its gun already holds as many parts as the game keeps.',
                 '{0} gun parts weren’t added: their gun already holds as many parts as the game keeps.',
-                'To add a version anyway, pick one to replace under Guns, Character and edition weapons, or remove one under Wardrobe and gear, Weapon parts, What this gun has in this save.',
+                'To add a version anyway, pick one to replace under Guns, Character and edition weapons, or remove one under Clothes and outfits, Weapon parts, What this gun has in this save.',
                 'A gun keeps as many versions as the game itself keeps on it: {0} on most guns, up to {1} on the few where game saves show more. On a gun that already has that many, pick a version to replace, or the new one isn’t added. More than {2} on one gun isn’t tested on a PS5 yet.']
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for p in files:
             d = json.loads(p.read_text('utf-8'))
             for k in keys:

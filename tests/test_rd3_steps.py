@@ -10,7 +10,7 @@ def between(a, b):
     i = JS.index(a); return JS[i:JS.index(b, i)]
 TEXTS = ['You are here:', 'Before you start, check that:', 'On your PS5', 'Pick this', 'Settings', 'System Software', 'Data Transfer',
          'Saved Data (PS5)', 'Upload or Delete from Console Storage', 'Start Transfer', 'View Connection Status',
-         'The PS5 is on and shows its home screen.', 'The PS5 and this computer are on the same home network.',
+         'The PS5 is on and shows its home screen.', 'The PS5 and this computer use the same internet at home (the same router or Wi-Fi).',
          'Type the PS5’s IP address instead', 'Windows calls this network Private, not Public.', '{0} second',
          'Usually a few minutes. Keep this page open.', 'Usually a few minutes. Keep this page open until it says Done.',
          'Back up the original to PS Plus first (optional)', 'Tap the map where you want to be. The save loads in there.',
@@ -45,7 +45,7 @@ class Steps(unittest.TestCase):
         texts = ['Listed twice? Pick the one with the PS5 icon, not the PS4 icon.', 'Save Garage is in the PS5’s list twice',
                  'Pick the one with the PS5 icon, usually the top one. Some PS5s list the same computer a second time with a '
                  'flatter PS4 icon. Leave that one alone.']
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for t in texts:
             self.assertIn(t, JS)
             for f in LANGS:
@@ -76,7 +76,7 @@ class Steps(unittest.TestCase):
         self.assertIn('/* the end of the st3 block */', CSS)
 
     def test_every_text_in_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for text in TEXTS:
             self.assertNotIn('—', text)
             for f in LANGS:

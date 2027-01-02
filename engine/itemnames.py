@@ -2219,6 +2219,11 @@ ITEM_LABELS = {
     0x5dbf1db8: '5-Round Internal',
     0x5dc83a9b: 'Denim Chore Jacket (Deep Gray)',
     0x5dc922d9: 'Ambrosia Cap (Grass Green & White)',
+    # Added by hand (1.63.0): the save sometimes holds this easter-egg id with no entry in the game's item database or
+    # any text table, so the Save data tab showed only the raw hash. The game has a bomb collar as a ped prop
+    # (prop_am_ped_bomb_collar_01a); community reports (al_skidz, Discord) call this item the Bomb collar. Display only;
+    # it is not a known garment (no slot or drawable in the item database), so it is not offered as a wearable.
+    # 1.71.0: it is a way of wearing The Hunt Necklace, not an item (outfiteditor.REPORTED_STATES).
     0x5dca5b2e: 'Bomb collar',
     0x5dd5e66d: 'Kozlov KZ-59',
     0x5dded85f: 'Gill Joy Swim Shorts (Camo)',

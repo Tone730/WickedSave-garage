@@ -51,7 +51,7 @@ class TheLineInTheSteps(unittest.TestCase):
         self.assertIn(LINE, g)
         self.assertNotIn('data-local-open', g)                       # no import of its own: the picker does it
         self.assertIn("if (a === 'open-local-pick') { findGo({open: 'localPick'}); return; }", JS)
-        self.assertIn('<details class="other-save" data-keep="localPick"', JS)
+        self.assertIn('<details class="other-save is-named" data-keep="localPick"', JS)
 
     def test_under_the_heading_of_connect_and_download(self):
         ps = between('  function viewPSConnect() {', '\n  }\n')
@@ -77,9 +77,9 @@ class TheLineInTheSteps(unittest.TestCase):
         script = """let here = true, returnFile = null;
 const onThisComputer = () => here, ic = n => `<i data-ic="${n}"></i>`, esc = s => String(s), none = () => '';
 const stepChip = none, xboxWinNote = none, returnNote = none, savesSafe = none, st3Ready = none, st3Time = none, empty = none,
-  jobBox = none, fw = none, riskTag = none, stepGuide = none, signinFirst = none, keptCard = none, anySaveCard = none, st3Trap = none, advanced = none,
-  helpLink = none, st3Menu = none, vodkaConnect = none, openLocal = () => '<section class="local-picker"></section>', running = () => false;
-const CAPS = [], NOTHING_ON_PS5 = [], JOB_TIME = {};
+  jobBox = none, fw = none, riskTag = none, stepGuide = none, howSaves = none, signinFirst = none, keptCard = none, anySaveCard = none, st3Trap = none, advanced = none,
+  helpLink = none, st3Menu = none, vodkaConnect = none, managerPicker = none, pcFoundCard = none, netsApart = none, openLocal = () => '<section class="local-picker"></section>', running = () => false;
+const CAPS = [], NOTHING_ON_PS5 = [], JOB_TIME = {}, WEB = false;
 const S = {consoles: null, searching: false, keep: {}, state: {job: {}}};
 """ + src + """
 const at = (html, s) => html.indexOf(s);
@@ -104,7 +104,7 @@ console.log(JSON.stringify(out));"""
             self.assertEqual(o['sending'], -1, name)                 # not while an edited file waits to be sent
 
     def test_every_language_has_the_line(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for code, d in LANGS.items():
             self.assertTrue(d.get(LINE) and d[LINE] != LINE, code)
 

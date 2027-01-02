@@ -4,7 +4,7 @@
 // a round face portrait on each look a player can pick (NPC swap's cards, Character looks' rows, the new Wardrobe's
 // Play as another character sheet), with a bigger picture on hover, on keyboard focus and on tap.
 // The pictures are the 3D assets' face shots of the game's people (tools' NPC head export), one per model at
-//   thumbs/npc/<joaat of the model name, 8 lowercase hex digits>.webp
+//   thumbs/npc2/<joaat of the model name, 8 lowercase hex digits>.webp (1.71.0: drawn again, larger; thumbs/npc has the older ones)
 // listed in thumbs/manifest.json under "npc" (items.npc, or npc at the top), on the assets origin the page's CSP allows
 // for pictures. Without the list, or without a model in it, the row keeps the round initial it has always had (the
 // default: nothing here needs a single picture). A picture that fails to load is taken out for the initial (an
@@ -56,22 +56,23 @@
     const k = key(model);
     if (!k || !set?.has?.(k) || !base) return '';
     try {
-      const b = new URL(base), u = new URL(`thumbs/npc/${k}.webp`, b);
+      const b = new URL(base), u = new URL(`thumbs/npc2/${k}.webp`, b);
       if (u.origin !== b.origin || !/^https?:$/.test(u.protocol) || held(u.href)) return '';
       return u.href;
     } catch { return ''; }
   }
   // a look's portrait: the fallback (the caller's round initial) as it is when there is no picture; else a button
   // with the initial underneath, the picture over it (lazy, its alt the name) and the bigger picture it shows on
-  // hover, focus or tap. label: 'Face preview' in the page's language (the button reads "Face preview: Mandy")
-  function html({name, url: src, fallback, label = 'Face preview', cls = ''} = {}) {
+  // hover, focus or tap. label: 'Face preview' in the page's language (the button reads "Face preview: Mandy"). note: a line
+  // under the bigger picture's name
+  function html({name, url: src, fallback, label = 'Face preview', cls = '', note = ''} = {}) {
     const n = String(name ?? '').trim() || '?';
     const fb = fallback || `<span class="npcf-ini" aria-hidden="true">${esc(n.charAt(0).toUpperCase())}</span>`;
     if (!src) return fb;
     return `<button type="button" class="npcf${cls ? ' ' + esc(cls) : ''}" data-npcf aria-expanded="false" aria-label="${esc(`${label}: ${n}`)}" data-no-i18n>${fb}`
       + `<img class="npcf-img" src="${esc(src)}" alt="${esc(n)}" width="96" height="96" loading="lazy" decoding="async" data-npcf-img>`
       + `<span class="npcf-big" aria-hidden="true"><img src="${esc(src)}" alt="" width="256" height="256" loading="lazy" decoding="async" data-npcf-img>`
-      + `<span class="npcf-big-n">${esc(n)}</span></span></button>`;
+      + `<span class="npcf-big-n">${esc(n)}</span>${note ? `<span class="npcf-big-t">${esc(note)}</span>` : ''}</span></button>`;
   }
   // a document's listeners, once: a picture in, a picture that failed (the button gives way to its initial), the
   // tap that opens and closes the bigger picture, and Escape, a tap elsewhere or leaving that close it. Escape hides

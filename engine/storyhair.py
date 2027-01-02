@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Give Lucia one of her story hairstyles, and optionally her story hair colour (Save Garage feature module, the
-Wardrobe and gear section's "Story hairstyles (Lucia)" block).
+Clothes and outfits section's "Story hairstyles (Lucia)" block).
 
 WHERE HER HAIR IS (PlayerAppearance section 9653b39d)
   CodeSaveBlock / $0x9653b39d / PlayerSavedOutfits $0x32fe6867: Lucia's entry ($key joaat 'player_lucia', 0xd058819f)
@@ -116,6 +116,7 @@ import money
 import npchaircolours
 import outfitdata as D
 import player as P
+import shopkits
 
 FEATURE = 'storyhair'
 LOOKS, K_OUTFITS, K_SAVED, K_KITS = P.LOOKS, P.K_OUTFITS, P.K_SAVED, P.K_KITS
@@ -163,7 +164,7 @@ STYLES = (('a187dec1', 'Chapter 2 waves', 'hairlob_fr1_016_wavy_l07', True),
           ('b8ac9d96', 'Straight lob', 'hairlob_fr1_020_straight_l07', False),
           ('50c92797', 'Wavy shoulder lob', 'cs_lori_heder_hairlob_fr1_000_wavy_l07', False))
 STYLE_IDS = {int(i, 16) for i, _, _, _ in STYLES}
-# 1.55.0, read and written by barber.py (the Barber part of Wardrobe and gear), kits only as for her story styles above:
+# 1.55.0, read and written by barber.py (the Barber part of Clothes and outfits), kits only as for her story styles above:
 # Jason's story hairstyles and beards, and Lucia's story brows and lashes, from their own story looks
 # (dev_scratch/findings/wearables.md items 6 and 7). (id, name, model, tested on a PS5)
 JASON_STYLES = (('8e45b3e6', 'Prison buzz cut', 'player_story000_01_hairbuzzcut_mr1_000_straight_l01', False),
@@ -232,18 +233,26 @@ def _never_hair(h, slot):
     return '%08x' % h in garmentdata.FOUND
 
 
+# 1.71.0: the hairstyles the game wears for barber items that aren't kits themselves (barber.py, LUCIA'S 23 OTHER HAIRSTYLES)
+SHOP_STYLE_KITS = frozenset(int(ks[0], 16) for ks in shopkits.STYLES.values())
+
+# five of the salon's make-ups colour the brows with a kit that looks like a hair colour ('Bleached Brows', 'Gothic
+# Garnet'): beside the real hair colour it read as a second one, and the Barber refused to change Lucia's
+MAKEUP_KITS = frozenset(int(k, 16) for ks in shopkits.MAKEUP.values() for k in ks)
+
+
 def is_style(h):
     """Whether a KitName is a hair style: a catalogue hair item at the style slot, one of the story styles (1.57.0: and
     the other characters' hair, NPC_STYLES), or one of the game's hair styles (hairdata.STYLES, 1.70.0: and
     hairkits.STYLES, what its own characters wear); never a kit _never_hair rules out."""
-    return (h in STORY_STYLE_IDS or h in hairdata.STYLES or h in hairkits.STYLES or _catalogue_slot(h) == STYLE_SLOT) and not _never_hair(h, STYLE_SLOT)
+    return (h in STORY_STYLE_IDS or h in SHOP_STYLE_KITS or h in hairdata.STYLES or h in hairkits.STYLES or _catalogue_slot(h) == STYLE_SLOT) and not _never_hair(h, STYLE_SLOT)
 
 
 def is_colour(h):
     """Whether a KitName is a hair colour: a catalogue hair item at the colour slot, the story colour, or one of the
-    game's hair colours (hairdata.COLOURS; 1.70.0: the ones only the game's own characters wear too, npchaircolours)."""
+    game's hair colours (hairdata.COLOURS; 1.70.0: the ones only the game's own characters wear too, npchaircolours); never a make-up's."""
     return (h == STORY_COLOUR or h in hairdata.COLOURS or '%08x' % h in npchaircolours.HEAD
-            or _catalogue_slot(h) == COLOUR_SLOT) and not _never_hair(h, COLOUR_SLOT)
+            or _catalogue_slot(h) == COLOUR_SLOT) and h not in MAKEUP_KITS and not _never_hair(h, COLOUR_SLOT)
 
 
 def name(h):

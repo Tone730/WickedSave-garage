@@ -12,6 +12,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import synth  # noqa: F401  (puts engine on sys.path)
 import charlooks as L
 import featurelib as fl
+import firstload
 import npcpiecedata
 import outfitdrawing as D
 import savedit
@@ -77,7 +78,7 @@ class SavedOutfits(unittest.TestCase):
                 self.assertEqual(savedit.apply(out, edit(want, who))[0], out)                     # twice is once
                 other = next(w for w in L.WHO if w != who)
                 for k in ('kits', 'cache'):
-                    self.assertEqual(state(out, other)[k][1], state(self.b, other)[k][1])
+                    self.assertEqual(state(firstload.strip(out)[0], other)[k][1], state(self.b, other)[k][1])
 
     def test_only_empty_places_are_used(self):
         out = savedit.apply(self.b, edit(two(self.b)))[0]
@@ -98,6 +99,7 @@ class SavedOutfits(unittest.TestCase):
             got = [k for ks in want.values() for k in ks if k in ids(out)[:L.CACHE_N]]
             self.assertEqual(len(got), min(4, free), ids(out)[:L.CACHE_N])
 
+    @unittest.mock.patch.object(firstload, 'SPARE', L.CACHE_N)                 # none of Jason's places (test_sharedplaces_171.py)
     def test_no_room(self):
         """More pieces than places: the outfits the edit changes come before the others, the rest is named in the log."""
         at = sorted(slots(self.b))
@@ -124,6 +126,7 @@ class SavedOutfits(unittest.TestCase):
         self.assertEqual([k for k in got if D.small(k)][0], mine[3])                     # an accessory (jewellery)
         self.assertNotEqual([k for k in D._outfits(t, 'lucia')[0] if D.garment(k)][:3], got[:3])
 
+    @unittest.mock.patch.object(firstload, 'SPARE', L.CACHE_N)                 # none of Jason's places (test_sharedplaces_171.py)
     def test_clothes_before_jewellery(self):
         """The owner, 28 Dec 2026: NPC outfits without a save for each. Seven outfits of three clothes and two small pieces: the
         clothes get the places, the jewellery what is left, and an outfit put in later gets the place of jewellery."""
@@ -170,6 +173,7 @@ class SavedOutfits(unittest.TestCase):
             order = [k for k in D._outfits(t, who, [at[0]])[0] if D.garment(k)]
         self.assertIn(gem, order[:1 + sum(1 for k, _ in real(t, who)['kits'][1] if D.garment(k))])
 
+    @unittest.mock.patch.object(firstload, 'SPARE', L.CACHE_N)                 # none of Jason's places (test_sharedplaces_171.py)
     def test_room_for_the_editor(self):
         """The Outfit editor says before saving which pieces have no room (/api/outfit-editor/check 'room')."""
         at = sorted(slots(self.b))
@@ -185,6 +189,41 @@ class SavedOutfits(unittest.TestCase):
             _, log = savedit.apply(self.b, edit(want))
             self.assertEqual([x[0] for x in room['lucia']['left']], next(x['noRoom'] for x in log if 'noRoom' in x))
         self.assertTrue(all(len(x) == 3 for x in room['lucia']['left']))
+
+    def test_clothes_go_before_vickis_spare_marks(self):
+        """1.71.0 (the owner, 29 Dec 2026: "saving outfits to vicki didnt work"): five marks of her look make room for a saved
+        outfit; her tattoos, make-up, skin tone and hair colour stay, and the same edits again change nothing."""
+        import test_vicki23_170 as V
+        want = two(self.b)
+        for parts in (V.PARTS, V.PARTS + ['outfit']):
+            with self.subTest(parts=parts):
+                look = {'charLooks': {'experimental': True, 'lucia': {'preset': 'vicki', 'parts': parts}}}
+                alone = savedit.apply(self.b, look)[0]
+                out, log = savedit.apply(self.b, {**look, **edit(want)})
+                have, was = set(ids(out)[:L.CACHE_N]), set(ids(alone)[:L.CACHE_N])
+                spare = was & L.FIT_SPARE
+                pieces = {k for ks in want.values() for k in ks}
+                self.assertGreaterEqual(len(spare), 2)
+                self.assertGreaterEqual(len(pieces & have), min(4, len(spare)))
+                self.assertLessEqual(was - L.FIT_SPARE - {'00000000'}, have)
+                self.assertEqual(savedit.apply(out, {**look, **edit(want)})[0], out)
+
+    @unittest.mock.patch.object(firstload, 'SPARE', L.CACHE_N)                 # none of Jason's places (test_sharedplaces_171.py)
+    def test_room_counts_the_look_in_the_same_edit(self):
+        import outfiteditor
+        import test_vicki23_170 as V
+        at = sorted(slots(self.b))
+        parts = [fam('lucia', p, 9) for p in ('tops', 'bottoms', 'feet')]
+        want = {at[i]: [p[i] for p in parts] for i in range(2)}
+        e = edit(want)['outfitEditor']
+        looks = {'experimental': True, 'lucia': {'preset': 'vicki', 'parts': V.PARTS + ['outfit']}}
+        after = outfiteditor.apply(self.b, e)[0]
+        self.assertEqual(D.room(after, self.b, e)['lucia']['left'], [])
+        left = [x[0] for x in D.room(after, self.b, e, looks)['lucia']['left']]
+        self.assertTrue(left)
+        _, log = savedit.apply(self.b, {**edit(want), 'charLooks': looks})
+        self.assertEqual(left, next(x['noRoom'] for x in log if 'noRoom' in x))
+        self.assertEqual(D.room(after, self.b, e, {'lucia': {'preset': 'nobody'}})['lucia']['left'], [])   # a look it can't read
 
     def test_one_piece_of_each_model_first(self):
         by = {}

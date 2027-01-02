@@ -245,8 +245,8 @@ class Wiring(unittest.TestCase):
 
     def test_the_review_lists_removals(self):
         js = self.js()
-        pend = js[js.index('function renderPending'):]
-        pend = pend[:pend.index('const list = [')]
+        pend = js[js.index('function draftLines'):]             # 1.71.0: the lines have a function of their own
+        pend = pend[:pend.index('\n  }\n')]
         self.assertIn('rcReview(d.removeClothes, s.file)', pend)
         self.assertIn('rmReview(d.removeItems)', pend)
         self.assertIn('label: `Clothing removed (${whoName(k)})`', js)    # as the engine's log names it
@@ -254,6 +254,19 @@ class Wiring(unittest.TestCase):
 
 
     @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
+    def test_the_save_button_is_at_the_list(self):
+        """.instel on Discord, 30 Dec 2026: ticked a piece and found no button to press. Both lists have it now."""
+        app = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text('utf-8')
+        clothes = app[app.index('function wdRemoveClothes(s, who)'):app.index('const rgStored =')]
+        guns = app[app.index('function wdRemoveGuns(s, who)'):]
+        guns = guns[:guns.index('\n  }\n')]
+        self.assertIn("${all || picked ? rcSaveRow() : ''}", clothes)
+        self.assertIn('${rcSaveRow()}` : \'\'}', guns)
+        row = app[app.index('const rcSaveRow'):]
+        row = row[:row.index('\n')]
+        self.assertIn('data-act="save"', row)
+        self.assertIn('Save edits to apply them.', row)
+
     def test_the_actions_and_review_run(self):
         """The page's own code, run in Node: the rc- handler stages and unstages, the Mud Club button ticks just the
         stall's garments, and the Review lines count them as the edit sends them."""

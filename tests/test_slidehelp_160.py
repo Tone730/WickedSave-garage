@@ -32,6 +32,7 @@ _spec.loader.exec_module(AUDIT)
 CONTROL = 'A body control the game doesn’t name; try small steps and check in game.'
 SCALE = ('0 leaves that part as the body already is; minus makes it smaller, thinner or lower, plus bigger, fuller or higher; '
          'Muscle goes from 0 to 1.0.')
+CHEST = 'Only the height of the chest goes the other way: plus sets it lower.'
 EXTREME = ('Extreme values look extreme in the game, and clothes stretch with the body. To go back, take the sliders out '
            'of the save or put the own look back.')
 UNNAMED = re.compile(r'^Other: control [0-9a-f]{8}$')
@@ -83,6 +84,8 @@ class Table(unittest.TestCase):
         self.assertEqual(HELP['Chest: volume'], 'Makes the chest smaller (−1.0) or bigger (+1.0).')
         self.assertIn("const CL_SL_CONTROL = '%s';" % CONTROL, APP)
         self.assertIn("const CL_SL_SCALE = '%s';" % SCALE, APP)
+        # 1.71.0: three players found the muscle sliders did nothing while the Strength level was 4 or 5
+        self.assertIn('Still too muscular with the muscle sliders at 0? The Strength level adds muscle too. Pick a lower one in Lucia and Jason.', APP)
         for t in (CONTROL, SCALE):
             self.assertNotIn('—', t)
         # latereview-160: the scale line is all a phone shows (the row lines are hidden there), and the Height and
@@ -91,6 +94,10 @@ class Table(unittest.TestCase):
         self.assertIn('higher', SCALE)
         for name in ('Chest: height', 'Hip: height', 'Chest: lift'):
             self.assertIn(name, HELP)
+        # 1.71.0 (kj_7): in the game's own poses plus sets the chest lower, but lifts the hips and the breasts
+        self.assertIn('higher (−1.0) or lower (+1.0)', HELP['Chest: height'])
+        self.assertIn('lower (−1.0) or higher (+1.0)', HELP['Hip: height'])
+        self.assertIn("const CL_SL_CHEST = '%s';" % CHEST, APP)
 
 
 PAGE_JS = r"""
@@ -100,7 +107,7 @@ const SL = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).sliders;
 const src = js.slice(js.indexOf("  // ---- EXPCODES' FORK: CHARACTER GLITCHES"), js.indexOf('  // ---- salon safety'));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const run = T => {
-  const ctx = {S: {wd: {clSl: {lucia: true}}}, esc, T, ic: n => `<i:${n}>`, nf: new Intl.NumberFormat('en-US'), sign: k => `<sign:${k}>`,
+  const ctx = {S: {wd: {clSl: {lucia: true}}, items: {}}, draftOf: () => ({}), esc, T, ic: n => `<i:${n}>`, nf: new Intl.NumberFormat('en-US'), sign: k => `<sign:${k}>`,
     testedBadge: k => `<tested:${k}>`, riskTag: r => `<risk:${r}>`, expMark: () => '<exp>', loading: t => `<loading ${t}>`,
     localStorage: {getItem: () => null, setItem() {}}, document: {addEventListener() {}, activeElement: null, body: {}},
     main: {querySelector: () => null}, navigator: {}, $: () => null, $$: () => [], CSS: {escape: s => s}, setTimeout() {},
@@ -156,7 +163,7 @@ class Card(unittest.TestCase):
 
     def test_scale_line_and_the_extreme_note(self):
         h = self.h
-        self.assertIn('<p class="note cl-sl-scale">%s</p><div class="cl-sl-list">' % self.esc(SCALE), h)
+        self.assertIn('<p class="note cl-sl-scale">%s %s</p><div class="cl-sl-list">' % (self.esc(SCALE), CHEST), h)
         self.assertLess(h.index('cl-sl-scale'), h.index('class="cl-sl-list"'))
         self.assertIn(self.esc(EXTREME), h)
         self.assertNotIn('cl-sl-scale', self.closed)                          # sliders not shown: no list, no line
@@ -172,12 +179,13 @@ class Card(unittest.TestCase):
 
 class Languages(unittest.TestCase):
     def keys(self):
-        return [AUDIT.template_of(t) for t in list(HELP.values()) + [CONTROL, SCALE]]
+        return [AUDIT.template_of(s) for t in list(HELP.values()) + [CONTROL, SCALE] for s in re.split(r'(?<=\.) (?=[A-Z])', t)]   # the page looks each sentence up
 
     def test_every_language(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         keys = self.keys()
-        self.assertEqual(len(set(keys)), 37)
+        self.assertEqual(len(set(keys)), 38)                # 1.71.0: the belly's muscle slider also says how to hide the abs
+        self.assertTrue(any('less visible abs' in k for k in keys))
         self.assertIn('Makes the stomach slimmer (−{0}) or rounder ({1}).', keys)
         self.assertIn('{0} leaves that part as the body already is; minus makes it smaller, thinner or lower, plus bigger, fuller or higher; Muscle goes from {1} to {2}.', keys)
         for code, d in LANGS.items():

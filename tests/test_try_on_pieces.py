@@ -27,7 +27,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SUIT = 'c98f25b5'
 EMPTY = '563e915a'                                                # an outfit slot, empty in the fixture
 LINE = 'Not part of Jason’s own wardrobe in the game: it may not stay on. Untested, keep a copy of your save.'
-HOW = ('To save it, turn on Experimental options at the top of Wardrobe and gear, then allow such pieces under Advanced '
+HOW = ('To save it, turn on Experimental options at the top of Clothes and outfits, then allow such pieces under Advanced '
        'options in the Outfit editor. Or take it off.')
 
 
@@ -122,7 +122,7 @@ class Edit(unittest.TestCase):
 class Words(unittest.TestCase):
     def test_new_text_in_every_language(self):
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         js = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
         for k in (LINE, HOW):
             self.assertIn(k, js)

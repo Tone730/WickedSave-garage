@@ -90,6 +90,14 @@ class Record(unittest.TestCase):
         self.assertEqual(self.code(R.remove, self.sess, AUTO, self.story), 'remove_autosave')
         self.assertFalse((self.sess / 'removed').exists())
 
+    def test_a_broken_autosave_is(self):
+        """1.71.0 (Discord, regionlocking): the game opened a broken Autosave at every start, a black screen"""
+        self.assertEqual(self.code(R.remove, self.sess, AUTO, [AUTO], None, True), 'remove_last_save')
+        R.remove(self.sess, AUTO, self.story, None, broken=True)
+        self.assertEqual(R.names(self.sess), {AUTO})
+        R.put_back(self.sess, AUTO)
+        self.assertEqual(R.names(self.sess), set())
+
     def test_profile_settings_and_paths_are_refused(self):
         for bad in (PLAYER, 'sdimg_SAVEDATASettingsProfileSettings', 'SARC0001', '../' + S1, S1 + '/../../x',
                     '..', '.', '', S1 + '.json', 'sdimg_SAVEDATASARC1', 'sdimg_SAVEDATASARC00011', '/etc/passwd',
@@ -170,6 +178,49 @@ class SendLibrary(unittest.TestCase):
         self.assertEqual(cm.exception.code, 'remove_last_save')
 
 
+class SaveGaragesOwnNotes(unittest.TestCase):
+    """1.71.0 (yanq177, Discord #support): a PS5 held download.json, hashes.json and sizes.json beside its saves, so every
+    send stopped with incomplete_backup: "the download's list of 8 files can't be used: ... other names: download.json,
+    hashes.json, sizes.json". They are Save Garage's own notes: not a reason to stop, and never sent."""
+    NOTES = ['download.json', 'hashes.json', 'sizes.json']
+
+    def setUp(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.sess = Path(td.name) / '20261229-160000'
+        with patch.object(sys.modules[__name__], 'FILES', FILES + self.NOTES):
+            self.lib = make_lib(self.sess)
+        orig = self.sess / 'orig'
+        orig.mkdir()
+        for f in FILES:
+            shutil.copyfile(self.lib / 'Saves' / OWNER / TITLE / f, orig / f)
+        self.before = tree_digest(self.lib)
+
+    def test_the_backup_check_passes(self):
+        self.assertEqual(app.backup_problem(self.sess, OWNER, TITLE, ENTRY), '')
+        (self.lib / 'Saves' / OWNER / TITLE / S1).write_bytes(b'bad')        # the saves are still checked
+        self.assertIn(S1, app.backup_problem(self.sess, OWNER, TITLE, ENTRY))
+
+    def test_another_unknown_file_still_stops(self):
+        with patch.object(app, 'OWN_NOTES', frozenset(self.NOTES[1:])):
+            self.assertIn('other names: download.json', app.backup_problem(self.sess, OWNER, TITLE, ENTRY))
+
+    def test_they_are_not_sent(self):
+        dest = app.send_assets(self.sess, self.lib, ENTRY, self.sess / 'upload')
+        self.assertNotEqual(dest, self.lib)
+        _, entry = dt_metadata.load_manifest(dest, ENTRY)
+        self.assertEqual([it['file'] for it in entry['files']], FILES)
+        for f in FILES:
+            self.assertEqual((dest / 'Saves' / OWNER / TITLE / f).read_bytes(), (self.lib / 'Saves' / OWNER / TITLE / f).read_bytes())
+        self.assertEqual(tree_digest(self.lib), self.before)
+
+    def test_a_save_taken_out_stays_out_too(self):
+        R.remove(self.sess, S2, [S1, S2, S3, AUTO])
+        dest = app.send_assets(self.sess, self.lib, ENTRY, self.sess / 'upload')
+        _, entry = dt_metadata.load_manifest(dest, ENTRY)
+        self.assertEqual([it['file'] for it in entry['files']], [PLAYER, S1, S3, AUTO])
+
+
 class InTheApp(unittest.TestCase):
     """remove_save, put_back_save, the state, a download opened again, Undo all edits and the send-back."""
 
@@ -241,6 +292,16 @@ class InTheApp(unittest.TestCase):
         app.STATE['removedSaves'] = []
         self.assertEqual(self.fail(app.remove_save, S3, 'sel'), 'remove_last_save')
 
+    def test_an_autosave_that_could_not_be_read(self):
+        slots = [s for s in self.slots if s['file'] != AUTO]
+        app.STATE['slots'], app.STATE['skipped'] = list(slots), [{'file': AUTO, 'why': 'decrypt'}]
+        app.remove_save(AUTO, 'sel')
+        self.assertEqual((app.STATE['skipped'], R.names(self.sess)), ([], {AUTO}))
+        app.put_back_save(AUTO, 'sel')
+        self.assertEqual([s['file'] for s in app.STATE['skipped']], [AUTO])
+        app.STATE['slots'] = []                                     # no other save could be read either
+        self.assertEqual(self.fail(app.remove_save, AUTO, 'sel'), 'remove_autosave')
+
     def test_a_download_opened_again_keeps_it_out(self):
         R.remove(self.sess, S2, [S1, S2, AUTO])
         slots, skipped, removed = app.split_removed(self.sess, list(self.slots), list(self.skipped))
@@ -288,6 +349,19 @@ class InTheApp(unittest.TestCase):
             with self.assertRaises(app.Fail):
                 app.job_upload()
         self.assertEqual(seen['assets'], self.lib)                  # put back: the whole download again
+
+
+class Page(unittest.TestCase):
+    def test_the_broken_autosave_in_every_language(self):
+        import re
+        from i18nlook import look
+        js = (ROOT / 'ui' / 'app.js').read_text('utf-8')
+        said = [re.search(r"const AUTO_OUT = '([^']+)'", js)[1], re.search(r"esc\('(Does the game stay on a black screen[^']+)'\)", js)[1]]
+        self.assertIn('msg.splice(1, 0, T(AUTO_OUT))', js)
+        for f in sorted((ROOT / 'ui' / 'i18n').glob('*.json')):
+            d = json.loads(f.read_text('utf-8'))
+            for t in said:
+                self.assertTrue(look(d, t), (f.stem, t))
 
 
 if __name__ == '__main__':

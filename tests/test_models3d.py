@@ -210,11 +210,13 @@ class Endpoints(unittest.TestCase):
         API. The page's own forms never submit: each is taken by a submit listener of the page's script that stops it
         (preventDefault), which the policy doesn't touch. A new form needs such a listener, and its place in HANDLED."""
         HANDLED = {'data-sn-form': "matches?.('[data-sn-form]')", 'data-form="vodka-folder"': "dataset.form === 'vodka-folder'",
+                   'data-form="pc-rename"': "dataset.form === 'pc-rename'",
+                   'data-form="savemgr"': "dataset.form === 'savemgr'",
                    'data-form="ip"': "dataset.form !== 'ip'", 'data-ah-form': "matches?.('[data-ah-form]')",
                    'data-addc-form': "matches?.('[data-addc-form]')", 'data-ic-form': 'dataset.icForm !== undefined',
                    'data-eq-form': 'dataset.eqForm !== undefined', 'data-wdx-lk-rename': 'dataset?.wdxLkRename',
                    'data-wdx-lk-form': 'dataset?.wdxLkForm !== undefined',
-                   'data-myo-form': "closest?.('[data-myo-form]')"}
+                   'data-myo-form': "closest?.('[data-myo-form]')", 'data-hlp-form': "matches?.('[data-hlp-form]')"}
         forms, listeners = [], ''
         for f in sorted((ROOT / 'ui').rglob('*')):
             if f.suffix not in ('.js', '.html') or 'vendor' in f.parts:
@@ -224,7 +226,7 @@ class Endpoints(unittest.TestCase):
             for gone in ('.submit(', 'requestSubmit', 'formAction', 'formaction'):
                 self.assertNotIn(gone, src, f.name)
             listeners += ''.join(re.findall(r"addEventListener\('submit', (?:async )?e => \{.*?\n  \}\);|function onSubmit\(e\) \{.*?\n  \}", src, re.S))
-        self.assertEqual(len(forms), 10)
+        self.assertEqual(len(forms), 13)
         marks = set()
         for tag in forms:
             self.assertIsNone(re.search(r'\s(action|method)=', tag), tag)

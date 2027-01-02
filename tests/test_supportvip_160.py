@@ -123,7 +123,7 @@ class Rendered(unittest.TestCase):
         self.assertIn('Not now</button>', ask)
         self.assertEqual(ask.count('data-first'), 1)                                      # Not now, where the keyboard starts
         self.assertRegex(ask, r'<button [^>]*data-act="support-later" data-first>Not now</button>')
-        self.assertNotRegex(ask, r'(?i)garlic|priority')
+        self.assertIn(WAIT, ask)                                                          # 1.71.0: the month is named here too
 
 
 class Masthead(unittest.TestCase):
@@ -219,7 +219,7 @@ class HelpSteps(unittest.TestCase):
 
 class Translations(unittest.TestCase):
     def test_every_language_has_every_new_text(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for code, d in LANGS.items():
             for k in NEW_TEXTS:
                 with self.subTest(lang=code, key=k[:30]):

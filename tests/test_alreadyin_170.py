@@ -16,7 +16,8 @@ SCRIPT = r'''
 const js = require('node:fs').readFileSync(process.argv[1], 'utf8');
 const i = js.indexOf('  function patchError('), fn = js.slice(i, js.indexOf('\n  }\n', i) + 4);
 const S = {localError: null, state: {}}, AUTOSAVE = 'auto';
-const patchError = new Function('S', 'AUTOSAVE', 'tooBig', 'canUndoSaved', 'problemCard', 'pbCtx', 'oeErrHtml', 'oeFixButton', 'closeOk', 'esc', 'ic', fn + '; return patchError;')(
+const c = js.indexOf('  const canTakeOut = '), can = js.slice(c, js.indexOf('\n', c) + 1);
+const patchError = new Function('S', 'AUTOSAVE', 'tooBig', 'canUndoSaved', 'problemCard', 'pbCtx', 'oeErrHtml', 'oeFixButton', 'closeOk', 'esc', 'ic', can + fn + '; return patchError;')(
   S, AUTOSAVE, () => false, s => !!s.modified && !s.xbox, (e, o) => JSON.stringify({code: e.code, title: o.title || '', why: o.whyHtml || '', fix: o.fixHtml || '', steps: o.steps || []}),
   () => ({}), () => '', () => '', () => '', x => x, () => '');
 const err = {code: 'no_change', detail: ''}, out = {};
@@ -38,6 +39,9 @@ class AlreadyIn(unittest.TestCase):
         o = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(o['same']['title'], 'This save already has that')
         self.assertEqual(o['same']['fix'], '')
+        # 1.71.0: what to do when the game doesn't show it (it starts from the Autosave, and can show the look loaded before)
+        self.assertIn('Continue opens the Autosave', o['same']['steps'][0])
+        self.assertIn('load another save and then this one again', o['same']['steps'][1])
         self.assertEqual(o['edited']['title'], 'That is how the save was before your edits')
         self.assertIn('data-act="undo-saved"', o['edited']['fix'])
         for k in ('xbox', 'many', 'none'):                 # the general card, as before

@@ -45,6 +45,31 @@ LOOSE: per slot, the words of shared shop items (listed only in d7e2d44a) whose 
 record may hold in that slot without the model's own data naming them (a rim or livery bought from the shared list).
 garage.py uses them only to tell which slot a record's word is in (and ITEMS gives their items, to recognise the row).
 
+LIVERY NAMES (1.71.0; mattia39casti, GitHub #840: the N.O.O.S.E. livery of the '92 Patriot is in the game, Save Garage
+listed it as "Option 2"): the game names only the liveries its shop sells. The liveries of police, army, rescue and
+company vehicles in LIVERY_NAMES are named after what is written on them, read from their pictures one by one.
+A police car's livery that engine/garagepolicekit.py knows a department for (the game's own configurations) has that
+department's name.
+CONFIGURATION LIVERIES (1.71.0; lantis87, GitHub #958: the gold of the Gold Rush Tempesta is a livery, and the Euro mod shop
+takes it off when a stripe is previewed): 247 liveries only the game's own configurations wear, 49 of them on a Standout
+Vehicle. The vehicle library (data.rpf@1c396010, checked with --library) has each in the livery slot, the shop has an item
+for none, so they are written as a configuration's part is, the word alone. In LOOSE, so a record's livery is read and
+another one takes its place instead of standing beside it.
+1.71.0 ADDITIONS (EXPERIMENTAL, not tested on a console; magistratus69_09385 on Discord wanted the "glow sticks" he saw on
+a Contender at the Thrillbilly Mud Club):
+  TRUCK BED LIGHTS (lights_truckbed), a SHOP slot: the shop's light bars and spotlights for a pickup's bed (category
+    326af18e, listed only in d7e2d44a but for the Sandking XT's two), on the models whose own data has the slot. Street
+    cars in game-written saves hold one in their record (a Caracara 4x4's 7f7484f0, a Kamacho's 0f25024d).
+  WHIP LIGHTS (lights_truckbed2): the lit poles in the corners of the bed. Two kits (WHIP), neither with a shop item, so
+    they are written as a configuration's part is, the word alone, which is how a game-written record holds 56a93d06
+    (record 0f260074 of the owner's saves). Offered on the models with a mount for them in the game's files (WHIP_MODELS):
+    three of them (the '86 Rancher, the Sandking XL and the Caracara 4x4) have a kit in their own configurations.
+  ARCH COVER FINISH (respray_ext_arch_covers; 99rpdt47, v8mar, lordphimosis, glxnn057 and glizzyyfromwwm on Discord wanted
+    the wheel arches of a wide body in the car's colour): what the covers over the wheel arches are made of. Eight finishes
+    (ARCH): the car's primary, secondary or tertiary paint, black plastic, chrome or carbon. The shop has no item for one, so
+    it is written as a configuration's part is, the word alone. Offered on the models whose own configurations or part groups
+    hold one, trailers aside (the game paints them so itself: 21 of the 25 Yosemite 1500s have the body's colour, 27 of the 31 Caracaras
+    black plastic), and on ARCH_MODELS, whose arch covers only come with a body kit.
 1.60.0 ADDITIONS (EXPERIMENTAL, not tested on a PS5; dev_scratch/research/modfinds-160/README.md):
   TAIL LIGHT TINT (light_tint_rear): the rear lamps' tint, the headlight tint's twin. Its 14 words (REAR_TINT, the names
     found by the community: light_tint_rear_none, _black_10/30/50/70/90, _blue/_cyan/_green/_orange/_pink/_red/_yellow/
@@ -103,8 +128,10 @@ game-written saves on 7 Dec 2026, dev_scratch/findings/vehicles-weapons.md items
   ENGINE: the four stage items of the model's engine family (<family>_statmod_engine<N>, hiend, sport, street, muscle,
     retro, offroad, donk, lowrider, and the bikes' four, named by no data here but used together by the bikes'
     configurations), only where the family is known: the one family the model's configurations use, or SEEN_ENGINE
-    (a game-written save showed a stage of it on that model). cmn_statmod_engine<N> (no shop name) and the motor
-    stages (no model) are recognised only.
+    (a game-written save showed a stage of it on that model). A model with no known family whose own configurations
+    hold a cmn_statmod_engine<N> gets those four (1.71.0, COMMON_ENGINE: 55 models, the '92 Patriot, '72 Tulip, Stanier
+    and Baller ST-D among them): the game's item catalogue has an item for each, and it
+    is written with it as every bought part is. The motor stages (no model) are recognised only.
   TRANSMISSION, BOOST: cmn_statmod_transmission1 to 3 (Level 3 is UPGRADES' PS5-tested one) and nitrous or KERS, on
     every road model with slots (not aircraft, boats, trains, trailers or bicycles).
   NAMES: the game's own name of each option (its English text in the item database: relations 50b297c8, kind
@@ -212,7 +239,119 @@ SLOTS = (
     ('bike_forks', 'Forks'),
     ('fuel_tank', 'Tank cap'),
     ('sprocket', 'Sprocket'),
+    # 1.71.0 (module notes, 1.71.0 ADDITIONS): a pickup's lights in the bed
+    ('lights_truckbed', 'Truck bed lights'),
+    ('lights_truckbed2', 'Whip lights'),
+    ('respray_ext_arch_covers', 'Arch cover finish'),
 )
+LIVERY_NAMES = {   # 1.71.0 (module notes, LIVERY NAMES)
+    'Vice City Police': '24157728 92b1ce13 c3541d9e 7d06b144 888559ca 87e79dd1 b692b4df',
+    'Vice City Police, Lieutenant': '6dfd4c93',
+    'Vice City Police, Sergeant': '6f2526ce',
+    'Lummox County Sheriff': '3404de72 0e26dca7 1d8c9179 86cffc62 364e19e4 8d9fe77c',
+    'Lummox County Sheriff, S.W.A.T.': 'eeaccecd',
+    'Lummox County Sheriff, Special Response Unit': '331dfacb',
+    'Lummox County Sheriff, grey': '3b6b781f',
+    'Lummox County Sheriff, blue': '68d83958',
+    'Lummox County Sheriff, black': '806fda34',
+    'Lummox County Sheriff, Marine Patrol': '61602c0d',
+    'Vice Beach Police': '5fd4e5b7 eafee590 05945925 b71e3cbe 6f7cfddd 719e7cf6 414d456d 706cdacc',
+    'Leonard County Sheriff': '8d61f695 869a4bfc c052da86 5264784d 9c286e5f 3abfb7f3 7f8bc244 8c22c914 0a172919 c20d23f7 '
+        '1748e4b5 6314f401',
+    'Leonard County Sheriff, Harbor Patrol': '06b16edd',
+    'Leonard County Sheriff, S.W.A.T.': '65528bfd',
+    'Vice-Dale Police': '92e1643f 196efd32 93fdb35c d81e46c4 7f294bb1 c90af4c7 2345c806 46ba2759 86bf26b8 2ad7dea3 '
+        '02e0f0ad 95751f71 2c2e888e',
+    'Vice-Dale Police, S.W.A.T.': '8099fcb4 5ce54375',
+    'City of Capri Police': 'ead22d4e 72a42419 e0a6e3fe 7ebe88d0 d22e120b 35829e27 c42f5333',
+    'City of Capri Police, S.W.A.T.': '67518262',
+    'Leonida Highway Patrol': 'f33b2997 99b774ca 43d8da44',
+    'Kelly County Sheriff': '08a9cbdd c7ebe897 49ecd9c7 628dae3e 62459966 a33524e7 0f7e5ca7 305c416d 4384a639 6f1a2174 '
+        'e0b8b562',
+    'Kelly County Sheriff, S.W.A.T.': 'a890087b',
+    'Mariana County Sheriff': '889d9d76 4abdc844 28c72879 4ae8bda5 bad237a6 7407a8a2 d691cd90 a3fdeff9 548e323b',
+    'Mariana County Sheriff, S.W.A.T.': '9d14d05b',
+    'Mariana County Sheriff, dark': '44acedda',
+    'Mariana County Sheriff, Tactical Response Team': '5204e8db',
+    'Belville Police': '7ef247e6 e94e2194 5ebd43e5 16451492',
+    'Belville Police, Crime Scene Response': '13bdd999',
+    'Ambrosia Police': 'c7960d78 2e225224 162ff782 2cc247ed',
+    'Watson Bay Police': 'ab2794b9 a2270d87',
+    'Waning Sands Police': 'cf9815d3',
+    'Key Lento Police': '4e51be6b 3d690294 8e65deb6 ab9c92fd fec0d8ca',
+    'Port Gellhorn Police': '98d69c59 5ea3a9cd b2dae042 87d11b54',
+    'Hamlet Police': 'dec09781 b9bb6f73',
+    'Hamlet Police, K-9': 'e360fb98',
+    'N.O.O.S.E.': '29de9a36 f600d955 b6d684d4 d472eab3 0e60dc61 b5ce8565 ef3edadd 90fcad07 6e6ab952 e8b3eed0 '
+        '5a205855 a4245f9d bcf7dfe4',
+    'National Coast Guard': '616fe8d7 2a180d50 20d7ca59 89d2d7be efc390dd 66413f71',
+    'U.S. Army': '0bcb4e5b 1d220406 1cc20c88',
+    'U.S. Army, Military Police': 'cd68d39e',
+    'U.S. Air Force': '04106ea6 93664fa0',
+    'Military star': '83bf57c9',
+    'Stripes and flag': 'a933cdad',
+    'Vice-Dale Fire Rescue': 'cdd37f04 ba7bd806',
+    'Vice-Dale Fire Rescue, VCIA': '186a94cc',
+    'Lummox Emergency Services': '61a8f446',
+    'Lummox Emergency Services, Tanker 3': '42884d56',
+    'Leonard County Fire Rescue': '88793cf6',
+    'Kelly County Fire & Rescue': 'b2a18e0a',
+    'Mariana County Fire Rescue': 'e6676658',
+    'Vice Dale Ocean Rescue': 'b57503d2',
+    'Fast Pass EMS': 'f2ab3402 c9dd5b18',
+    'Vice-Dale County': '6d2c83d8 d99246b8',
+    'Bureau of Supervision': '287682b4',
+    'Leonida Department of State': '320b477e',
+    'Vice City Courthouse': '1ad57490',
+    'Marshland Animal Park': 'f7c9b04e',
+    'Marshland Boat Ride': '96a28287',
+    'Weazel News': '6e476f3f',
+    'Mega Noticias': 'c93c64b8',
+    'Bravo Security': '004ded54',
+    'Security van signs': '37634aea',
+    'Sheriff, blue stripe': '6f00ac4c',
+    'Sheriff': 'bfa3a35e',
+    'Police, red stripe': 'a3f0034c',
+    'Aspire Executive Taxi': '15812d94',
+    'Kaufman Cabs': '21690d0c',
+    'Kaufman Cabs, Drivers wanted': '879f5e11',
+    'Vice International Airport Taxi': '4341ecaf',
+    'Vice International Airport Taxi, small letters': 'c5eb98f0',
+    'Keys to the City taxi': 'f4d6b6b1',
+    'Paradise Taxi': '2af9a042',
+    'Whirlwind Speedboat Adventures': '11da3ce8',
+    'Bitehouse Sea Fishing Tours': '180b18d1',
+    'Out of Depth Diving': '72f65c0d',
+    'Dive Donkeys': 'cd0e52cb',
+    "Ray's Watersports": '70a93936',
+    'Wild Paths Rentals': '786b110b',
+    'Dalton Island Club': 'df8f4eb5',
+    'The Wash Haus': '7428ba8b',
+    'Autograph A.V.C.': '82e64fa9',
+    'Wilson International Sea Planes': 'a66effc6',
+    'Crowex': '67126331',
+    'Orlov Logistics': '07c322e8',
+    'U.S. National Mail Service': '4293afe3',
+    'Globe Oil': '5b753bf1',
+    'Kirkwood Distribution': '9cfdfa1e',
+    'Obeseco': 'ace0a9b1',
+    'Vitreous Glass Masters': 'cf6313fd',
+    'Air Herler': '2c7d2850 27da7e58',
+    'FlyUS': '4542caf5 eab3b7a4',
+    'Driftair': 'b08ad829 fac38381',
+    'Cruzair': '0a72033c',
+    'Betrunken': '0d86a39f',
+    'Air Emu': '2bd85bbc',
+    'Derrieair': '2c810cda',
+    'Sahara Mirage': '6160879a',
+    'Allied Air': '75d54939',
+    'OTH': '887b3279',
+    'GoPostal Freight': '8ebc70ee',
+    'Flamingo': '992e390f',
+    'Yankee': 'b7544a6c',
+    'Adios Air': 'fff87b71',
+    'Wildlife Conservation': 'e6d704fd',
+}
 NEW_155 = ('wheel_rim_size', 'plate_front_rear', 'plate_base', 'plate_position', 'respray_ext_bumper_f', 'respray_ext_bumper_r',
            'respray_ext_bonnet', 'respray_ext_mirrors', 'respray_ext_trim1', 'respray_ext_roof', 'respray_ext_spoiler_body',
            'respray_ext_bedliner', 'respray_eng_exh_tips', 'respray_int_stitching', 'respray_wheel_brake_caliper',
@@ -222,10 +361,51 @@ NEW_157 = ('bumper_f_canards', 'roof_scoops', 'sidesteps', 'induction', 'bonnet_
 NEW_160 = ('light_tint_rear', 'lights_front', 'bike_windshield', 'bike_fairing_front', 'bike_fairing_rear',
            'bike_mudguard_f', 'bike_mudguard_r', 'bike_handlebars', 'bike_handguards', 'bike_forks', 'fuel_tank',
            'sprocket')                                                                 # 1.60.0 (module notes)
-NEW_SLOTS = NEW_155 + NEW_157 + NEW_160
+NEW_171 = ('lights_truckbed', 'lights_truckbed2', 'respray_ext_arch_covers')                                      # 1.71.0 (module notes)
+NEW_SLOTS = NEW_155 + NEW_157 + NEW_160 + NEW_171
+# 1.71.0 WHIP LIGHTS (module notes): the two kits of the slot, and the models the game's files have a mount for them for
+# (<model>_whiplight_offr_mnt_01_x1 and _x2 in vehicles_cars_pickup.rpf)
+# 1.71.0 (module notes, CONFIGURATION LIVERIES)
+CONFIG_LIVERIES = (
+    '001a315500222e4500f32e7d03316b0e0893f26709503b0209d4efe70a2eb0900ae539860b9d44610dadbec70dd1a716'
+    '0ed54d140edb1ac50f8b8a0111688c7c126aefa6151738681541f5781988962f1b7521ba1c295e231c73557d1d437697'
+    '1e0cedb81ed7e67720debc9722942d12234e1d4f26e7da30274e0af42aa248042ad7b7e42b72cd022c3e4ef02c4763f6'
+    '2d37b43a2dd634192ed21fc22f8db131302b9aa032985942339344d333eaeb893480117a348fe07538ec58ff3b016380'
+    '3cc200e23da659223dd8f81c3df2e8fb401ed632404f93174084ded3408fbe41424b212c429ff2fc42ae8f1442c49d2b'
+    '4392d4ae43f7848744a35c7045b1b20f4655333b48b87c48495edd3e4c978c0c4cc8d2e751ec62af5308ecb15316e1e6'
+    '531f7dac538bb369539d5a2953aa5d6b5601607a58362ca4584d753d59fcd4ca5bd32f3b5f18bac95fa20d9161fa71c4'
+    '650b14546617314f66a4a16c67cf78d16841e3d06880679d699cde276dcea5026dfc60116e1389386e35fa836fa96164'
+    '6fb0584f7083a2cf715006257154148e71c425637240850174be64e07809e6e67817b09378507c8c785a294a797530da'
+    '7bd7ede47c78722d7d2118ed7f2ba0037fa17810820ac81083a4154083be888584d15cbf8545e2f5859fcf6f860667ab'
+    '86e3937487108218876c099f87f5cc40889f915e88ec336389f580ed8af5defe8c5add948c9032078f2cc9948fa671ee'
+    '90dc70679173150e9245454793418b9a93f086d898259d19991b55d899fa802a9a7141299bccec039be524679de17db5'
+    '9f460e3c9f679bb8a0dc65b2a0f1a68ca23f1172a56f7f55a5c4f11ea6d03b80a87bb59ca94f30d7a9c02b8da9ff1f9a'
+    'aa898457aa8fd187ab4982bfabc58d2aae8b8706b26aff06b427dda8b461449cb5344a43b55dddeeb6ae2a65b6c97c7f'
+    'b76c4734b78d204bb9e3590dba5e6456bab23fd2bab34477bac444a5bb3e2212bc5a0c62bd53ba88be025493bf4c4cea'
+    'bfaa7da1c00e039fc0440425c09d21bec2292d63c2593f40c2eb1a2bc30a73fec3cac7bfc6b49523c8f4e0fac94952aa'
+    'c9855459c9c697c0caa8a8ffcaa8cbafcaaeae52cc02d6cfce6fb3ecd022a245d0a283f8d0e12c84d1c7d0ced211534e'
+    'd4a8805dd5148eadd5948fd5d5fe58d4d80343e7d9c7c73dda815ea1dad4857edbc3d395df0b8545e042e6b4e116767d'
+    'e29fff88e2baa373e306d22ee34f2154e414acb9e5b6bf16e60b410ae9bd04bdea6f2317ec01aa9eec15ba59ec5d3e10'
+    'edbead27ee2abec1ee627967efbbec57f27d8f0ff48a0521f4dbc56ff65d6a60f6e838c8f7cefa42f85974f2f89fc728'
+    'fad500c7fbc96f6ffbf9a090fc1d125efc9a0e67fd2e1974ff1caae0')
+WHIP = ((0xb55c9762, 'One whip light'), (0x56a93d06, 'Two whip lights'))
+WHIP_MODELS = ('bison', 'bison900', 'bison1800', 'bison3800', 'bison4', 'caracara4x4', 'contender', 'dominatorbuggy',
+               'marshall', 'outlaw', 'rancher', 'reclaimer', 'reclaimerclassic', 'sandking_4dr', 'sandkingxt')
+# 1.71.0 ARCH COVER FINISH (module notes): the finishes offered, then the other words of the slot (read, never offered)
+ARCH = ((0x78013cf5, 'Primary body paint'), (0x59bc006b, 'Secondary body paint'), (0x547575de, 'Tertiary body paint'),
+        (0x2e06ffd7, 'Black Plastic'), (0x649cde87, 'Shiny Black Plastic'), (0x9210fbbb, 'Chrome'),
+        (0xb9c2c0a1, 'Twill Weave Gloss Carbon'), (0x0e0c741f, 'Plain Gloss Carbon'))
+ARCH_OTHER = (0x0016c835, 0x0c08a1ef, 0x0c64ac65, 0x10743298, 0x1733beb2, 0x1cdf40c8, 0x346b5791,
+              0x3aa272dc, 0x4b9420d0, 0x548ec6c3, 0x5537343b, 0x59065505, 0x614633f6, 0x7142ca29,
+              0x74609d86, 0x7b2c8feb, 0x8267a274, 0x85229bef, 0x896a598a, 0x8acb51b3, 0x8ccb1ba6,
+              0x95ef0ccb, 0x965b3e60, 0xa4a6d469, 0xa4d1d4bb, 0xb2050696, 0xb2767004, 0xb8963f8b,
+              0xbc2dc630, 0xbc47963b, 0xc01c9f1c, 0xcb2e4216, 0xd1558737, 0xd7a0d4ef, 0xd86a4484,
+              0xd8924069, 0xf9888217, 0xfccfeae0)
+ARCH_SLOT = J('respray_ext_arch_covers')
+ARCH_MODELS = ('elegy', 'jugular')
 # the slots with no 3D part of their own: a finish, a size, a tint, flames, a stage, a level, a boost, tyre lettering
 NOT_3D = tuple(s for s in NEW_155 if s not in ('plate_front_rear', 'plate_base', 'plate_position')) + \
-    ('tyres_sidewall_sticker', 'light_tint_rear')
+    ('tyres_sidewall_sticker', 'light_tint_rear', 'respray_ext_arch_covers')
 # 1.60.0 TAIL LIGHT TINT (module notes): the 14 words of the game's rear light tint (vehicles.json part_groups slot
 # joaat('light_tint_rear') = 95786aeb; the names found by the community, each word joaat(name)), with the page's plain
 # name of each (the game names none: the shop has no item for them)
@@ -252,6 +432,8 @@ SHOP = {
     # 1.57.0 SHOP: hood catches, steering wheels, shifter heads, interior plaques and tyre lettering
     'bonnet_catches': 0x09bc18f8, 'steering': 0xe0ae768d, 'interior_shifter_head': 0x0d0e839e, 'plaques': 0xcbd37e6c,
     'tyres_sidewall_sticker': 0xb467df79,
+    # 1.71.0 SHOP: light bars and spotlights for a pickup's bed
+    'lights_truckbed': 0x326af18e,
 }
 ENGINE_CAT, RIM_CAT = 0x5dfaf8f2, 0x2f8805ac
 PERF = ('transmission', 'boost')                         # every road model with slots (module notes)
@@ -275,6 +457,7 @@ TURBO = garage.UPGRADES['turbo']['word']
 # stage 1 and the '85 Sentinel's stage 2 (retro), the Schafter V12's stage 4 (sport), the Yosemite 1500's (offroad)
 ENGINE_FAMILIES = ('hiend', 'sport', 'street', 'muscle', 'retro', 'offroad', 'donk', 'lowrider')
 BIKE_ENGINE = (0xd11fcc53, 0xdf3a6888, 0x78871b1f, 0x86e837e1)
+COMMON_ENGINE = tuple(J('cmn_statmod_engine%d' % k) for k in range(1, 5))          # 1.71.0: see ENGINE in the notes
 SEEN_ENGINE = {'ganado': 'retro', 'sentinelclassic2': 'retro', 'schafter3': 'sport', 'yosemite1500': 'offroad'}
 # RIMS: a rim's type by its name rim_<type>_<NNN>; the wheel family each type belongs to (None: never offered to
 # another model: police, industrial, quad and odd rims); the page's name for a type is in ui/app.js
@@ -446,6 +629,15 @@ def build(vehicles_path, liveries_path, catalogue_path, text_dir):
     if set(rear_words) & set().union(*loose.values()) or set(rear_words) & set(by_word):
         raise SystemExit('a rear tint word is already a shop item or another slot\'s word')
     loose['light_tint_rear'] = set(rear_words)
+    whip_words = dict(WHIP)                               # 1.71.0 WHIP LIGHTS: both kits, on any model
+    if set(whip_words) & set().union(*loose.values()) or set(whip_words) & set(by_word):
+        raise SystemExit('a whip light is already a shop item or another slot\'s word')
+    loose['lights_truckbed2'] = set(whip_words)
+    arch_words = {w: n for w, n in ARCH}                  # 1.71.0 ARCH COVER FINISH: every word of the slot is read
+    arch_all = set(arch_words) | set(ARCH_OTHER)
+    if arch_all & set().union(*loose.values()) or arch_all & set(by_word):
+        raise SystemExit('an arch cover finish is already a shop item or another slot\'s word')
+    loose['respray_ext_arch_covers'] = arch_all
     loose_all = {w: s for s, ws in loose.items() for w in ws}
     for m in models:
         name, v = m['name'], V[m['name']]
@@ -478,6 +670,13 @@ def build(vehicles_path, liveries_path, catalogue_path, text_dir):
         if (own_words | pg_rear) & set(rear_words) or name in SEEN_REAR:
             opts['light_tint_rear'] |= set(rear_words)
             stats['rear_tint_' + ('seen' if name in SEEN_REAR else 'own')] += 1
+        if name in WHIP_MODELS:                             # 1.71.0
+            opts['lights_truckbed2'] |= set(whip_words)
+        pg_arch = {_h(ch['part']) for grp in v.get('part_groups') or () for pg in grp
+                   if int(pg['slot'], 16) == ARCH_SLOT for ch in pg.get('choices') or ()}
+        if any(opts.values()) and 'trailer' not in name and ((own_words | pg_arch) & arch_all or name in ARCH_MODELS):    # 1.71.0
+            opts['respray_ext_arch_covers'] |= set(arch_words)
+            stats['arch_covers'] += 1
         # 1.57.0 PLATES: every plate design the game has (garageplatedesigns), in the model's own plate kind (a car's
         # plate words for a car, a bike's for a bike), and the model's own configurations' plate words whatever they are
         if opts.get('plate_front_rear'):
@@ -514,6 +713,9 @@ def build(vehicles_path, liveries_path, catalogue_path, text_dir):
         if fam:
             opts['engine'] |= set(families[fam])
             stats['engine_' + fam] += 1
+        elif not fs and any(w in COMMON_ENGINE for c in configs for w in c):      # 1.71.0: the stages its own cars have
+            opts['engine'] |= set(COMMON_ENGINE)
+            stats['engine_common'] += 1
         for s in opts:
             opts[s] -= DROP_WORDS
         if any(opts.values()) and m['class'] not in PERF_NOT_CLASSES and m['gameClass'] not in PERF_NOT_GAME_CLASSES:
@@ -555,6 +757,10 @@ def build(vehicles_path, liveries_path, catalogue_path, text_dir):
             stats['models'] += 1
             stats['slots'] += len(entry)
             stats['options'] += sum(len(x[0]) for x in entry.values())
+    conf_liv = {int(CONFIG_LIVERIES[i:i + 8], 16) for i in range(0, len(CONFIG_LIVERIES), 8)}   # 1.71.0 (last: a slot can be left empty as before)
+    if conf_liv & set().union(*loose.values()) or conf_liv & set(by_word):
+        raise SystemExit('a configuration livery is already a shop item or another slot\'s word')
+    loose['livery'] |= conf_liv
     for s, ws in loose.items():                         # a shared part's item too, so a bought one is recognised
         for w in ws:
             it = item_for(w, SHARED_SLOT)
@@ -569,8 +775,21 @@ def build(vehicles_path, liveries_path, catalogue_path, text_dir):
     lists.update({'plate_front_rear:' + k: set(gpd.words(k)) for k in ('car', 'bike')})   # 1.57.0 PLATES
     lists['light_tint_rear'] = set(rear_words)            # 1.60.0 TAIL LIGHT TINT
     names.update({w: lab for w, lab in rear_words.items() if w in offered})
+    lists['lights_truckbed2'] = set(whip_words)           # 1.71.0
+    names.update(whip_words)
+    lists['respray_ext_arch_covers'] = set(arch_words)
+    names.update({w: n for w, n in arch_words.items() if w in offered})
+    # the game calls four of its bed lights after wheel rims ("Capped Cutout Classics", the '84 Rebel's own): a plain name
+    for k, w in enumerate(sorted(w for w in loose['lights_truckbed'] if 'Cutout' in names.get(w, '')), 1):
+        names[w] = 'Bed lights %d' % k
+    for lab, ws in LIVERY_NAMES.items():                  # 1.71.0: what is written on a livery the game has no name for
+        for w in ws.split():
+            if int(w, 16) in offered:
+                names.setdefault(int(w, 16), lab)
     lists.update({'rims:' + f: ws for f, ws in shared_rims.items()})
     lists.update({'engine:' + f: set(ws) for f, ws in families.items()})
+    lists['engine:common'] = set(COMMON_ENGINE)
+    names.update({w: 'Engine Upgrade Stage %d' % k for k, w in enumerate(COMMON_ENGINE, 1) if w in offered})
     return out, items, {s: sorted(ws) for s, ws in loose.items()}, stats, \
         {w: n for w, n in names.items() if w in offered}, {g: sorted(ws) for g, ws in groups.items()}, \
         {k: sorted(ws - DROP_WORDS) for k, ws in lists.items()}
@@ -615,11 +834,12 @@ def render(mods, items, loose, stats, names, groups, lists):
     w('or KERS); since 1.57.0 (NEW_157) canards, roof scoop, side steps, induction, hood catches, roll cage, steering wheel,')
     w('seats, shifter, interior plaque and tyre lettering; since 1.60.0 (NEW_160) tail light tint (its words written')
     w('without a row: the game has no shop item for them), front lights and the bikes\' windshield,')
-    w('fairings, mudguards, handlebars, handguards, forks, tank cap and sprocket.')
+    w('fairings, mudguards, handlebars, handguards, forks, tank cap and sprocket; since 1.71.0 (NEW_171) truck bed lights and')
+    w('whip lights (written without a row, as the tail light tint).')
     w('SHARED: the slots whose options are the shop\'s shared items (any model with the slot may hold any of them).')
     w('NOT_3D: the slots with no 3D part of their own (the page shows no model for them).')
     w('NAMES: {name: words}: the game\'s own name of an option (its item\'s English text; for the tail light tints, which')
-    w('the game names nowhere, a plain name), for the page only.')
+    w('the game names nowhere, the whip lights and four bed lights, a plain name), for the page only.')
     w('GROUPS: {wheel type: words}: each offered rim\'s type (rim_<type>_<NNN>), for the page only.')
     w('%d models, %d slots (%d new), %d options (%d with an item, %d without)."""' % (
         stats['models'], stats['slots'], stats['new_slots'], stats['options'], stats['with_item'], stats['word_only']))
@@ -661,6 +881,7 @@ def render(mods, items, loose, stats, names, groups, lists):
     w('SHARED = %r' % (tuple(SHOP) + ('engine', 'light_tint_rear'),))
     w('NEW_157 = %r' % (NEW_157,))
     w('NEW_160 = %r' % (NEW_160,))
+    w('NEW_171 = %r' % (NEW_171,))
     w('NOT_3D = %r' % (NOT_3D,))
     by_name = defaultdict(list)
     for wd, n in names.items():
@@ -720,6 +941,9 @@ def check_rear_tint(library_path):
     want = {J(n) for n, _ in REAR_TINT}
     if in_slot != want or any(parts[w].get('itemId', 0) for w in want):
         raise SystemExit('the library\'s rear light tint words are not REAR_TINT: %s' % sorted('%08x' % w for w in in_slot ^ want))
+    liveries = {int(CONFIG_LIVERIES[i:i + 8], 16) for i in range(0, len(CONFIG_LIVERIES), 8)}
+    if any(w not in parts or parts[w]['slot'] & M32 != LIVERY_SLOT for w in liveries):
+        raise SystemExit('a configuration livery is not in the library\'s livery slot')
     return len(want)
 
 

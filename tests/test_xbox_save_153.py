@@ -31,6 +31,7 @@ from test_xboxsave import KEYS, jsav_like, section, SCRIPT, template   # noqa: E
 import test_outfits as T                                  # noqa: E402
 import test_outfit_editor as TOE                          # noqa: E402
 from test_money_cash import save as cash_save             # noqa: E402
+import i18nlook  # noqa: E402
 import nodescript  # noqa: E402  node scripts from a file, not -e (GitHub #280)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -309,14 +310,15 @@ class Page(unittest.TestCase):
 
     def test_every_language(self):
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for s in self.NEW:
             self.assertIn(s, self.JS + self.XB)
             self.assertNotIn('—', s)
             for f in files:
                 d = json.loads(f.read_text('utf-8'))
-                self.assertTrue(d.get(s), (f.name, s))
-                self.assertNotIn('—', d[s])
+                say = i18nlook.look(d, s)                # the whole text, else each sentence, as the page does
+                self.assertTrue(say, (f.name, s))
+                self.assertNotIn('—', say)
         for f in files:                                  # one key a line, as the delta scripts write them
             lines = f.read_text('utf-8').split('\n')
             self.assertEqual((lines[0], lines[-1]), ('{', '}'), f.name)
@@ -326,13 +328,14 @@ class Page(unittest.TestCase):
         errors = cut(self.XB, '  const errors={', '\n  };')
         self.assertIn("xbox_no_changes:'Nothing to send yet:", errors)
         self.assertIn("xbox_sent_already:'Nothing new to send:", errors)
+        self.assertIn('load the save there twice.', errors)          # 1.71.0 (renzexe on Discord read it as edits lost)
         self.assertNotIn('No local changes to upload.', self.XB)
 
     def test_save_edits_refusals_show_next_to_the_button(self):
         # 1.52.0 put these in S.localError for a [data-job] box, which the Edit step doesn't have: Save edits did nothing
         pending = cut(self.JS, '  function renderPending() {', '\n  // the bar leaves when')
         self.assertIn('const localLine = localErrLine(', pending)
-        self.assertIn('html + localLine + jobLine', pending)
+        self.assertIn('html + pbBox(localLine + jobLine)', pending)
         self.assertIn('patchError(err, s, false)', cut(self.JS, '  function localErrLine(', '\n  }\n'))   # the problem card (1.53.0, sv3)
         gate = cut(self.JS, '  async function oeGate(file) {', '\n  // the problems of the check')
         self.assertIn('renderPending();', gate)

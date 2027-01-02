@@ -139,18 +139,20 @@ function switchesOf(m, web) {
 // configuration. The '19 Buffalo slicktop got a N.O.O.S.E. livery so, and in the game the car is plain black: not shown
 const NOT_IN_GAME = {'36f2d2cf/7': ['e8b3eed0']};
 // 1.70.0: these configurations (model: numbers) name a livery of their own among their parts, one of the game's shared shop
-// liveries (Standout Vehicles such as the Charred Toros), and the export has no stickers for it. The livery it worked out from
+// liveries (Standout Vehicles such as the Charred Toros) or, since 1.71.0, one no shop sells (the Gold Rush Tempesta), and the export has no stickers for it. The livery it worked out from
 // the part groups instead isn't on the car in the game (no car in the sample saves has it), so none is drawn
 const LIVERY = '805d8f10';
 const OWN_LIVERY = {
-  '11cbc051': '3 7 9 10 15 18 19 20 21 23 24 25 26 27 29 36', '17b17bf8': '1 3 4 6 8 22 24 25 26',
-  '194c4397': '4 5 8 9 10 17 20', '2b7f9de3': '4 5', '35ed670b': '41', '36848602': '5 6 8 11', '36f2d2cf': '0 1 5 9',
-  '39dd8bb8': '0 22 23', '3c7261b2': '3', '3d29cd2b': '0 2 10', '44623884': '0 3 15 16 17 19', '4543b74d': '0',
-  '47bbcf2e': '0', '49863e9c': '1', '52db01e0': '21 22 23 29', '62d848c4': '8 13 15 16 17 20 23',
-  '734c5e50': '2 3 10 11 13', '8777ee43': '3', '8ef5e388': '7 9 22', '928c8bbc': '0 8 13', 'ae679517': '2 8 9',
-  'afbb2ca4': '30 74', 'ba5334ac': '1 2', 'ca495705': '8 13 14 16', 'cbb2be0e': '0', 'ce0b9f22': '12',
-  'cf37bcc3': '0 6 8 10', 'cfb3870c': '3', 'd80f4a44': '2', 'dff0594c': '3', 'e1b7c320': '6 17 18', 'ed7eada4': '0 3',
-  'f219af13': '3', 'f3a5f200': '2 6 7 8 9 11 12 22 26', 'f4e1aa15': '1', 'fefd644f': '0 2 6 31'
+  '08852855': '4', '1044926f': '12 17 18 24', '11cbc051': '3 7 9 10 15 18 19 20 21 23 24 25 26 27 29 36',
+  '1517d4d9': '0 5 6 7', '17b17bf8': '1 2 3 4 5 6 7 8 13 22 24 25 26', '194c4397': '4 5 8 9 10 17 20', '2b7f9de3': '3 4 5',
+  '35ed670b': '41', '36848602': '5 6 8 11', '36f2d2cf': '0 1 5 9', '39dd8bb8': '0 22 23', '3c7261b2': '3',
+  '3d29cd2b': '0 2 3 5 10 13', '44623884': '0 3 11 15 16 17 19', '4543b74d': '0 1', '47bbcf2e': '0', '49863e9c': '0 1',
+  '52db01e0': '9 10 21 22 23 24 29', '62d848c4': '4 8 10 13 15 16 17 20 23', '70cb15b3': '2',
+  '734c5e50': '0 2 3 10 11 12 13', '8777ee43': '3', '8ef5e388': '4 7 9 22', '928c8bbc': '0 1 3 8 9 12 13', '9628879c': '0',
+  '9a5b1dcc': '0', 'ae679517': '2 8 9', 'afbb2ca4': '23 29 30 54 72 74', 'ba5334ac': '0 1 2',
+  'ca495705': '2 8 11 13 14 16 18', 'cbb2be0e': '0', 'ce0b9f22': '0 12', 'cf37bcc3': '0 2 6 8 10', 'cfb3870c': '3 6 15',
+  'd80f4a44': '2', 'dff0594c': '3', 'e1b7c320': '0 6 17 18', 'ed7eada4': '0 1 3', 'f219af13': '1 2 3 4 5 6 7 8 9',
+  'f3a5f200': '0 2 3 5 6 7 8 9 11 12 22 26', 'f4e1aa15': '1', 'fefd644f': '0 2 6 31'
 };
 // 1.70.0 (GitHub #887, mattia39casti, PS5): the '71 Parkland's everyday configurations name no bonnet and no bumpers, and the
 // car's body has none, so it stood here with an open engine bay. In the game such a car is whole: its standard ones go on
@@ -440,7 +442,7 @@ export function defaultTier() {
 // the marker and the tracker parts: never written (garage.py TRACKERS refuses them)
 const NEVER = new Set(['41c9fac3', '3a402c7e', 'bcd8a25f', '499debec', '6cfddd3e', '24532939', '2650b00f']);
 // EXPCODES' FORK: names for the slots Save Garage leaves unnamed, from rendering each slot's parts (12-07)
-export const MM_SLOT_NAMES = {"626a2997": "cargo cage", "be7e6e4d": "boat motors", "ae14c0c5": "side gun mounts", "9a9019bc": "weapon mount", "c057654a": "side mounts", "9233ba5e": "roof rails", "075ae741": "wood side trim", "086fab61": "frame and rams", "86795afc": "hood scoop", "707a6c65": "roof beacons", "d628c6ad": "cargo shelves", "f6d94904": "ambulance box", "f301bb67": "bed rails", "428c78d4": "front push bar", "41842dc9": "seats", "2012e970": "chassis frame", "6c83dbdb": "loader crane", "f28477ce": "exhaust", "f1ea1f74": "light strip", "18729f39": "roof rack", "59635323": "helicopter rotor", "983ba8fd": "saddlebags", "75705483": "roll cage", "6e5e9918": "roof rack frame", "06def7cd": "windscreen", "3b15e7e2": "light bar", "6aa21b5a": "deck", "2c78798f": "front fairing", "e8ea14fc": "stake sides", "4e618bce": "racks", "a90bda68": "whip antennas", "795a553b": "digger claw", "7bd41e6f": "backrest", "70e9b2a7": "digger bucket", "5405652c": "roof box", "11e06ead": "gear lever", "3dafd9ee": "hidden lights", "5b2d3e8a": "bike lights", "a8c0c98e": "sleeper cab", "efb569f5": "handlebars", "3f347673": "cab roof", "487b1907": "tank fairing", "ac70878e": "warning lights", "00c20479": "digger boom", "54376a3c": "fenders", "f8b27977": "headlight fairing", "11480fe5": "seat frame", "b99a4692": "machine body", "4d2e23ea": "ladder", "3932473b": "small lights", "c8027e7e": "emergency lights", "7029e21b": "tube bar", "8d0cf489": "window louvres", "752c1a7b": "antenna", "74ad8e42": "mud flaps", "d57f5359": "hydraulic lines", "b32aea33": "mirrors", "232d2b5f": "ladder rack", "e91087d1": "nose pod", "5dcf79c3": "digger stick", "ac89920d": "antennas", "08c08bc7": "spotlight", "6da00764": "winch", "a239ac32": "badges", "c56221ac": "roof strip", "55d7632d": "antenna", "8a28644c": "spotlight arm", "050257b2": "tow hitch", "05b54c9b": "small part"};
+export const MM_SLOT_NAMES = {"626a2997": "cargo cage", "be7e6e4d": "boat motors", "ae14c0c5": "side gun mounts", "9a9019bc": "weapon mount", "c057654a": "side mounts", "9233ba5e": "roof rails", "075ae741": "wood side trim", "086fab61": "frame and rams", "86795afc": "hood scoop", "707a6c65": "roof beacons", "d628c6ad": "cargo shelves", "f6d94904": "ambulance box", "f301bb67": "bed rails", "428c78d4": "front push bar", "41842dc9": "seats", "2012e970": "wheelie bar", "6c83dbdb": "loader crane", "f28477ce": "exhaust", "f1ea1f74": "light strip", "18729f39": "roof rack", "59635323": "helicopter rotor", "983ba8fd": "saddlebags", "75705483": "roll cage", "6e5e9918": "roof rack frame", "06def7cd": "windscreen", "3b15e7e2": "light bar", "6aa21b5a": "deck", "2c78798f": "front fairing", "e8ea14fc": "stake sides", "4e618bce": "racks", "a90bda68": "whip antennas", "795a553b": "digger claw", "7bd41e6f": "backrest", "70e9b2a7": "digger bucket", "5405652c": "roof box", "11e06ead": "drag chute", "3dafd9ee": "hidden lights", "5b2d3e8a": "bike lights", "a8c0c98e": "sleeper cab", "efb569f5": "handlebars", "3f347673": "cab roof", "487b1907": "tank fairing", "ac70878e": "warning lights", "00c20479": "digger boom", "54376a3c": "fenders", "f8b27977": "headlight fairing", "11480fe5": "sump guard", "b99a4692": "machine body", "4d2e23ea": "ladder", "3932473b": "small lights", "c8027e7e": "emergency lights", "7029e21b": "tube bar", "8d0cf489": "window louvres", "752c1a7b": "antenna", "74ad8e42": "mud flaps", "d57f5359": "hydraulic lines", "b32aea33": "mirrors", "232d2b5f": "ladder rack", "e91087d1": "nose pod", "5dcf79c3": "digger stick", "ac89920d": "antennas", "08c08bc7": "spotlight", "6da00764": "winch", "a239ac32": "badges", "c56221ac": "roof strip", "55d7632d": "antenna", "8a28644c": "spotlight arm", "050257b2": "tow hitch", "05b54c9b": "small part"};
 export const slotLabel = (v, sl) => v?.slotNames?.[sl] ? v.slotNames[sl].replace(/_/g, ' ') : MM_SLOT_NAMES[sl] ? `${MM_SLOT_NAMES[sl]} (Save Garage name)` : `other parts ${sl}`;
 // the donor's parts with something to show, by slot: [{slot, name, parts: [part]}], wheels first
 export function donorSlots(d) {

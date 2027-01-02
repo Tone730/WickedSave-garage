@@ -24,7 +24,7 @@ import test_mandysave_157 as MS
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / 'ui' / 'app.js').read_text(encoding='utf-8')
-LANGS = ('ar', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
+LANGS = ('ar', 'cs', 'de', 'es', 'fr', 'hu', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW')
 VICKI, ROXY, BAELUX, RAINA = '2ad6cf0d', '44cdc064', '7d779edb', '33b76c1a'
 OWN = {'vicki': VICKI, 'nastydimez_roxyrashad': ROXY, 'nastydimez_baelux': BAELUX, 'raina_koleva': RAINA}
 SHOP = 'afa8b4c2'                                              # Lucia's barber "Intense Dark Brown"
@@ -226,6 +226,40 @@ class Page(unittest.TestCase):
             for w in words:
                 self.assertTrue(d.get(w), (lang, w))
                 self.assertFalse({chr(0x2013), chr(0x2014)} & set(d[w]), (lang, w))
+
+
+class NamedAfterTheirOwnHair(unittest.TestCase):
+    """1.71.0 (zennifr, GitHub #824): "Tattoo Artist OB (M), Wavy flow" was straight in the game, and the short curly hair of
+    the same men was called "Straight bob": 58 of the 160 looks named after a hairstyle had another hair's name."""
+    def test_every_look(self):
+        import re
+        import charlooksnpc
+        import npchairs
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools'))
+        import gen_charlooksnpc as N
+        seen = 0
+        for r in charlooksnpc.LOOKS:
+            if not re.search(r'_hair\d+$', r[0]):
+                continue
+            kinds = npchairs.of(r[2])
+            kit = next(k for k in (x.split('.')[0] for x in r[7].split()) if k in kinds)
+            want = N.HAIR_NAMES.get(kit) or N.hair_label(kit, r[2])
+            with self.subTest(look=r[0]):
+                self.assertEqual(re.sub(r' \d$', '', r[4].rsplit(', ', 1)[1]), want)
+            seen += 1
+        self.assertEqual(seen, 160)
+        names = {r[0]: r[4] for r in charlooksnpc.LOOKS}
+        self.assertEqual(names['ped_5351367f_hair3'], 'Tattoo Artist OB (M), Curly pixie')
+        self.assertEqual(names['ped_5351367f_hair6'], 'Tattoo Artist OB (M), Straight flow')
+
+    def test_the_hair_colours_name_the_same_people(self):
+        """The colours' cards say whose hair they are from: the looks' names as they are now."""
+        import charlooksnpc
+        import npchaircolours
+        names = {r[4] for r in charlooksnpc.LOOKS}
+        models = {n.rsplit(', ', 1)[0] for n in names if ', ' in n}
+        said = {x for v in npchaircolours.COLOURS.values() for x in [v[1], *v[2]]}
+        self.assertFalse([x for x in said if ', ' in x and x.rsplit(', ', 1)[0] in models and x not in names])
 
 
 if __name__ == '__main__':

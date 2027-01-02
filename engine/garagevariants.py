@@ -230,6 +230,33 @@ GAME_STOCK = {
             'f223071aa8a7bfb28ae62b234508f1f6'
         ),
     },
+    0x70cb15b3: {
+        'kind': 'stock',
+        'model': 0x70cb15b3,
+        'spec': 0x019b0403,
+        'config': 0,
+        'preset': 0,
+        'source': 'gamedata',
+        'words': 138,
+        'bytes': 626,
+        'upgrades': (),
+        'note': "the game's configuration 2 of the model (vehicle data)",
+        'configNumber': 2,
+        'parts_hex': (
+            'a96cc1a421b6c56398b163a317a61e8bffc34adce98fe4217fcad514a6740ee309ea0d24e4f99d6e765707a47fc68b8c'
+            '07707ca41c74e6849c61a07e078ecc9c7b64c0f043624609810aa71681f655e0d68c83027504443d1f80136871b64747'
+            '3f2b4597aaaf658f4ec0235d2fa2a960dcd742ba3c0e469fe140c94fbbe577cc9790288c61e84f731e0c0634186f0288'
+            '68a384ef456247a6c1e9c8d85f608c81fa1ab174352ac9845e388ba42afa4d340a9359d5d7eec51d7707bf9d1d336f0f'
+            'cf06a380bb86a678f97a5d786bfb7bc30241e5198e04992acd51f1bca81a4d67b38af88950557b5e7a56711705a4df13'
+            '50e52a58e4529ebc8d3db5e4710ff505f13915a3e746c0447a5974310a75938c349e7ae2e7bf8d4ce948da5638110371'
+            'dde83f0521d6a75a2a1adc86956f4b0df0996c8f42f231cd84e6e8c0d79c3fe3fdfbf942ef47ddf3e7933da6dcca4712'
+            'd2de62707f1cf6d892933f688ad7c9fd64d8de7ade63b5eb6af9ac1996d2061c6065a8d200e7a0cbb705f2777522c939'
+            '3b0470dc613c27f84a273e9ffcc520ea7237254bd422be5dfbe7486e5d6cf199a5931695fcad87c3886f241b469b7ee0'
+            'd99c7a9c340c25e7bc5a33931176cee3fe43a42e0883caeb9f69adf5377da86ebdd6f9d2143e0df203c32c17b32e5bf9'
+            'a4e8ccaa8f3bbc68e53bac0efbc18001e32b2c9f05ecfe4077552ee9668b22f335dc2f6f47080773f5472c2b64eef116'
+            '1ef98479674cd300f223071aa8a7bfb28ae62b236f592a36'
+        ),
+    },
     0x8e6971d3: {
         'kind': 'stock',
         'model': 0x8e6971d3,
@@ -579,6 +606,34 @@ GAME_STOCK = {
             'ac59994f9ab50bca'
         ),
     },
+    0x070da056: {
+        'kind': 'stock',
+        'model': 0x070da056,
+        'spec': 0x3a143495,
+        'config': 0,
+        'preset': 1497649792,
+        'source': 'gamedata',
+        'words': 151,
+        'bytes': 678,
+        'upgrades': (),
+        'note': "the game's configuration 1 of the model (vehicle data)",
+        'configNumber': 1,
+        'parts_hex': (
+            '088775fe674cd300dcbb61fdda1e0eedb1ce76fb7a597431e746c044f13915a38ae62b23a8a7bfb2840e0953207588b1'
+            '7214190d7bfd6e708f9096268b1a23a6ca5b6dce8755b419fe1c38055c3b07eb57bab2ea00cbcae0ffccafab202c0d9b'
+            '59bc34fb002d1354c9f849934a273e9f133ddcdd99d75b56b48b130efdfbf942a7352556f611282b45ebc325f1b99e37'
+            'd6c543f89a2e7977705d2f699bc6c08113ec4d4ec38d9c78850e85d6413ec359270d83af2028991967a6979709ea0d24'
+            'e037cf599d958ea97fcad5143e8ecdf21ce1ca74a1ec67dc07707ca4aa90eea4d422be5d2fae961f775779df5ca04d5b'
+            '4fab3bdee7379211b6b43a57f40c9fceb32e5bf9e3fb5dda19197e225eb112c9fbc18001214fa40d37e4a91e26baceae'
+            '87752017948a5943f3a00c76613c27f8a4ccda7568679171feb75ac2710ff5058d3db5e4e4529ebc50e52a5805a4df13'
+            '7a56711750557b5eb38af889a81a4d67cd51f1bc8e04992a0241e5196bfb7bc3f97a5d78bb86a678cf06a3801d336f0f'
+            '7707bf9df2f544e46781422ef5472c2bf2b94de064eef11688f6a09a4708077335dc2f6f668b22f3a4e8ccaac6f461bc'
+            '6e47a8b880d7575b3fe038f6f895fdf9cfd4e470ca682a64819a2fde6644c094956f4b0d04f6cbad20176ba8f0996c8f'
+            '2a1adc86d5d9d8c1b5f7642e455b95e02c33cbbb081b2b8480e876e4f3d24d18c952806abbd45dfc7b9bf4196174f183'
+            'b66d6cde2b5b6b3d0c9c1d95c1cb56724863c6f458e234c0ef7fbd5a172d88d8621b83b6143e0df25cc38a284c8d0f67'
+            'b334cf8fdb35a64ee554adade749d24ce7bf8d4c349e7ae20a75938c'
+        ),
+    },
 }
 for _d in GAME_STOCK.values():
     _d['parts_hex'] = ''.join(_d['parts_hex'])
@@ -745,6 +800,123 @@ LOOKS = {
             0x8fcf34b3, 0x4ea635db, 0xabafccff, 0xa2bd2634, 0x5dbe22d4, 0x6e48e7fb, 0xdc67eca1, 0x14d5ca7f,
         ),
         'children': ((0x7521f812, 0x92f5fdba, False), (0xf976a238, 0xfc278688, False), (0xd43ad209, 0xde71d8c6, False), (0x9b13bceb, 0xd0f6d695, False), (0x7e417c7c, 0x301ccc1c, False), (0x37055c7c, 0x23c538be, False),),
+    },
+    (0xd80f4a44, 0xdd1502e1): {
+        'name': "Army '92 Patriot, worn",
+        'source': "The game's own vehicle data (patriot3 configuration 14)",
+        'spec': 0xd62c3613,
+        'item': 0xa2e8ff9e,
+        'saved_preset': 0x00000000,
+        'checksum': 0xcd1bebf7,
+        'parts': (
+            0x8184799f, 0x79bd3c46, 0x24d289d8, 0x80dea2ce, 0x7164e020, 0x5d8c1f93, 0x617dbd98, 0x9aead1e9,
+            0xbbde1e93, 0x9d6d6b4c, 0x05f50f71, 0xe4b53d8d, 0x13dfa405, 0x1771567a, 0x5ecf4c3f, 0x89f88ab3,
+            0x785d7af9, 0x012658df, 0x0d8a2752, 0xf25d3737, 0x172cc303, 0x6ea87d37, 0xa4d10587, 0x56b96611,
+            0x00d34c67, 0xfe2c6d59, 0xf36e3644, 0x630af3e6, 0x21d5a89c, 0xa543027c, 0xacfaa807, 0x60c13f50,
+            0xff264962, 0x32303747, 0xf711727c, 0x77f205b7, 0x9f3e274a, 0x39c92275, 0x9b3f236a, 0x42f9fbfd,
+            0x7aded864, 0x57db0d49, 0x77792e9a, 0x43b95aa9, 0x10042a10, 0x2d978440, 0x80f97f6b, 0x789c8dc3,
+            0x5d68240e, 0x04225949, 0x59c33e41, 0xef75401b, 0x0939a0d6, 0x713c8ea9, 0x350bad4b, 0xf198f6c7,
+            0xcf5fdafc, 0xe30e74a6, 0xa4075776, 0x3bb5c845, 0x21e48fe9, 0xe33f9cd7, 0xa47c7007, 0x5dbe22d4,
+            0x99f16c5d, 0x4ba5b062, 0x513b6098, 0xe902fd85, 0x1a4f003f, 0x54a6518a, 0x960c32bc, 0xc90e5057,
+            0xf8273c61, 0xade5ce62, 0x9d4ac002, 0x9d4708d8, 0x814a5969, 0xe4c9a189, 0x00adcc14, 0xe75b4e15,
+            0x51f996f6, 0xb8f23806, 0xa139da57, 0x5f312008, 0x19f49b7b, 0x83f17461, 0xde6c6db6, 0x3d6b5b2b,
+            0x951d9c0c, 0xe36f64ed, 0x2f0a4d3b, 0x94c04466, 0x86dc1a2a, 0xa86b1720, 0x857eb2e8, 0xc0e8e684,
+            0x0d4b6f95, 0x8b1ea617, 0x6e48e7fb, 0xd8882d17, 0xb6831b62, 0x8ebc0cec, 0x6cd224d5, 0x66579eb2,
+            0xdebfe97e, 0x95d92f4b, 0x3034feda, 0x65153ed5, 0xa51ad223, 0x737343c2, 0x8c8bc67f, 0x8f6c99f0,
+            0x4ea1c71f, 0xdb37e224, 0x114f9366, 0x6c15b886, 0xd8629df1, 0x715c942e, 0x91c42ea5, 0x09ad1256,
+            0xb78e4262, 0xb6618f3a, 0x9ae43ea0, 0x5da0aa08, 0x9bee0758, 0x913b9cd8, 0x232be68a, 0xeaa8af33,
+            0x1a0723f2, 0xabafccff, 0x9b0d2c20, 0xfb34bc59, 0xa8770f49, 0x82ee83b8, 0x151aa2d5, 0xc59446aa,
+            0x37e6cf97, 0xa70104d4, 0x8ee67f1f, 0x6147eac3, 0x4f3402e4, 0x0e5af301, 0xdec53f71, 0x0e5202d6,
+            0x78ac1836, 0x3c5d2198, 0x1768dd45, 0xe7d9692f, 0xadd060f5,
+        ),
+        'children': ((0xd9f82267, 0x23c538be, False),),
+    },
+    (0xd80f4a44, 0xb9ae8239): {
+        'name': "N.O.O.S.E. '92 Patriot",
+        'source': "The game's own vehicle data (patriot3 configuration 2)",
+        'spec': 0xd62c3613,
+        'item': 0xa2e8ff9e,
+        'saved_preset': 0xb9ae8239,
+        'checksum': 0x67f1c6fe,
+        'parts': (
+            0x00d34c67, 0x102c686b, 0xf1ff640c, 0x05f50f71, 0xe4b53d8d, 0x09ad1256, 0x4b52fc69, 0x13dfa405,
+            0x1771567a, 0x5ecf4c3f, 0x89f88ab3, 0x674d1aa8, 0xbcf151cd, 0x2a99048e, 0x19e54102, 0xb5b05fd4,
+            0x78a686bb, 0x785d7af9, 0x80a306cf, 0x9dbf0777, 0x99f16c5d, 0x6e48e7fb, 0x5dbe22d4, 0xebca8308,
+            0x708876eb, 0xaacce8a4, 0x172cc303, 0xd24943b1, 0xde2f9a81, 0x642a68ca, 0x11682522, 0x2f0a4d3b,
+            0x232be68a, 0xeaa8af33, 0x1a0723f2, 0xaa5191b0, 0xa47c7007, 0x26f620f5, 0x8b1ea617, 0x14d5ca7f,
+            0x0d4b6f95, 0xc59a03ab, 0x3a5e7f0c, 0xb0ce883c, 0xa86b1720, 0x240dea09, 0xf805cc9d, 0x5f4312f0,
+            0x502b23b2, 0xc7962957, 0x876f6d18, 0x19f49b7b, 0x83f17461, 0xde6c6db6, 0x3d6b5b2b, 0x951d9c0c,
+            0xb8f23806, 0x814a5969, 0xa543027c, 0xbbcb332c, 0x2e64f7b5, 0xbeeaae72, 0xaf1f7f10, 0x1feeac4a,
+            0x390a5705, 0x19b04f79, 0x4bef977b, 0x81b0f228, 0x3356e64f, 0x06f8b9a9, 0xf6f10845, 0x330f127e,
+            0xd9359958, 0x82b443e2, 0x26c65390, 0x7d72166d, 0xd063ced8, 0xcd483452, 0x94c04466, 0x66286d32,
+            0xf8273c61, 0x670f8d4c, 0x288ac35c, 0xdc70043b, 0x39c92275, 0x9f3e274a, 0xeb0585ee, 0xfdc9d78a,
+            0x683f9392, 0xd8f61c7f, 0x7062ded2, 0xa63d93e7, 0xd2a86560, 0xcba0e700, 0x1c06d296, 0xb55b92f2,
+            0xb53c3796, 0xe638f793, 0xf3dd47ef, 0xebb563de, 0x7aded864, 0x42f9fbfd, 0xe3d9451e, 0xcf5fdafc,
+            0xd8882d17, 0xb6831b62, 0x86dc1a2a, 0x8f6c99f0, 0xa98e959d, 0x21e48fe9, 0xe33f9cd7, 0x1dfb7dd6,
+            0x4dbcb422, 0x8ebc0cec, 0xcb8a9ec9, 0x9d4708d8, 0xa8770f49, 0x82ee83b8, 0xcc136e67, 0x33ab00cf,
+            0x6cc509c9, 0x9cd22d8b, 0x9271d6ca, 0x6cd224d5, 0x66579eb2, 0xe7d9692f, 0xabafccff, 0x9b0d2c20,
+            0xfb34bc59, 0x3cb09bb8, 0x74670862, 0x58d54461, 0x68756e56, 0xf810d0ea, 0x3fa393c3, 0x00274c57,
+            0x90fcad07, 0x6f2fdc35, 0x73070847, 0x16f1ee64, 0xe04db9f2, 0x2b2c47f5, 0xf3228b66,
+        ),
+        'children': ((0xd9f82267, 0x23c538be, False),),
+    },
+    (0xd80f4a44, 0x5af0f608): {
+        'name': "Military Police '92 Patriot",
+        'source': "The game's own vehicle data (patriot3 configuration 9)",
+        'spec': 0xd62c3613,
+        'item': 0xa2e8ff9e,
+        'saved_preset': 0x00000000,
+        'checksum': 0x3241412b,
+        'parts': (
+            0x2f0a4d3b, 0x00d34c67, 0x8e1b6a8d, 0x80dea2ce, 0x24d289d8, 0x79bd3c46, 0x9dbf0777, 0x80a306cf,
+            0x785d7af9, 0x78a686bb, 0xb5b05fd4, 0x19e54102, 0x2a99048e, 0xbcf151cd, 0x674d1aa8, 0x89f88ab3,
+            0x5ecf4c3f, 0x1771567a, 0x13dfa405, 0x4b52fc69, 0x09ad1256, 0xe4b53d8d, 0x05f50f71, 0x1dc5eed7,
+            0x2b2c47f5, 0xe04db9f2, 0x16f1ee64, 0x9aa0f688, 0x73070847, 0x6f2fdc35, 0xf3228b66, 0x4260a2ca,
+            0x3d6b5b2b, 0x951d9c0c, 0x082dc138, 0x83f17461, 0x6a8052c9, 0x876f6d18, 0x914b124a, 0xecb835c2,
+            0x5df9f119, 0xcf459972, 0x97452b3f, 0x2ab4cd4b, 0xc13faa46, 0x6ea87d37, 0xd10fed8f, 0x172cc303,
+            0xebca8308, 0x708876eb, 0xb4ac676f, 0xcd78a916, 0x3eb54584, 0x2fded113, 0x23c067a1, 0xa8770f49,
+            0x82ee83b8, 0xcc136e67, 0x33ab00cf, 0x6cc509c9, 0x9cd22d8b, 0x8ebc0cec, 0xfe2c6d59, 0xf36e3644,
+            0x630af3e6, 0x2caa6afb, 0xe33f9cd7, 0x0d4b6f95, 0xc0e8e684, 0x857eb2e8, 0xa86b1720, 0x8f6c99f0,
+            0x86dc1a2a, 0xcf5fdafc, 0x4b253772, 0xf8273c61, 0x670f8d4c, 0x288ac35c, 0xdc70043b, 0x39c92275,
+            0x9f3e274a, 0x77f205b7, 0xcba0e700, 0xd2a86560, 0x1c06d296, 0x19acf96a, 0xebb563de, 0x7aded864,
+            0xfdc9d78a, 0x683f9392, 0xd8f61c7f, 0x7062ded2, 0xa63d93e7, 0xb55b92f2, 0xb53c3796, 0xf3dd47ef,
+            0x42f9fbfd, 0xe3d9451e, 0xf198f6c7, 0x6cd224d5, 0x39adfdf0, 0xa4075776, 0x4be023de, 0x4cda6d92,
+            0xfa62e35f, 0x8b1ea617, 0xa47c7007, 0x6dbc6f63, 0x232be68a, 0xeaa8af33, 0x1a0723f2, 0x847f6076,
+            0xfd4e0aa4, 0xcada0a1c, 0xcd68d39e, 0xe7d9692f, 0x9d6d6b4c, 0xbbde1e93, 0x9aead1e9, 0xa973851e,
+            0x8d40d5d0, 0x3094eb91, 0x341451de, 0x5ce34825, 0xe72ba734, 0x8603838d, 0x24f22a5b, 0x8c8bc67f,
+            0x00274c57,
+        ),
+        'children': ((0xd9f82267, 0x23c538be, False),),
+    },
+    (0x98f65a5e, 0xd353b89d): {
+        'name': 'Purple Coquette D10',
+        'source': "The game's own vehicle data (coquette4 configuration 9)",
+        'spec': 0xc5d61e8b,
+        'item': 0xe7f24dfc,
+        'saved_preset': 0x00000000,
+        'checksum': 0x25eca4be,
+        'parts': (
+            0x093d1cff, 0x6c57c993, 0xb122a67c, 0x2e8664b2, 0xd10fed8f, 0xf95b2eb3, 0x172cc303, 0xf5ad699f,
+            0xebca8308, 0x708876eb, 0xa7eae4b2, 0xde3bab4f, 0xbc61f4c6, 0x9d4bf146, 0xb8a8476e, 0x888220fe,
+            0xe07e9b46, 0x1f73b2e9, 0xc387adfc, 0x5b57d780, 0x2d40a89f, 0xf20d3e14, 0xa4e4684d, 0xf7081bc2,
+            0xc58a5a90, 0x752077dc, 0xd88509b0, 0xe60939ae, 0xfae7257c, 0xea2e3f9d, 0x1296d630, 0x94b4b4bc,
+            0x94dd81f3, 0x1dfb7dd6, 0xf9c270bb, 0x0baf33d1, 0x008b11db, 0x4dbcb422, 0x1f8f7078, 0x7a8f0a6e,
+            0x6706bd26, 0x4222a189, 0xba939458, 0x07725957, 0xbe90840d, 0x51fbcd75, 0xf7bb6637, 0x5ecf4c3f,
+            0x17397a76, 0x64e115bc, 0xb5b05fd4, 0xab192e1d, 0x34d218d4, 0x19e54102, 0x0f6f331d, 0x80a306cf,
+            0x40637ecb, 0x9f73e439, 0x6e9ee3b3, 0xa543027c, 0x30bec6ca, 0x21d5a89c, 0x8c94ad51, 0x5da0aa08,
+            0xae01f3f1, 0x5aac579b, 0x166eefbb, 0xffa994a7, 0xc0b4fb01, 0x152cc695, 0x94c04466, 0x4b253772,
+            0xf8273c61, 0x670f8d4c, 0x288ac35c, 0x39c92275, 0x9f3e274a, 0x77f205b7, 0x42e8c7cb, 0xebb563de,
+            0xfdc9d78a, 0x1247cadc, 0xa63d93e7, 0x81c0c69b, 0xf3dd47ef, 0xaa5191b0, 0x0180c1fb, 0x53d76233,
+            0x70ba620a, 0x974ff7fa, 0xce9f0cf4, 0x99f16c5d, 0x6e48e7fb, 0x5dbe22d4, 0xf805cc9d, 0x117dc31c,
+            0xc7962957, 0x497df35a, 0x19f49b7b, 0x83f17461, 0xde6c6db6, 0x3d6b5b2b, 0x951d9c0c, 0x4260a2ca,
+            0xd8882d17, 0xb6831b62, 0x131d8bde, 0xac16fae8, 0xa6231a8b, 0x196b38fa, 0x8725995c, 0x8f161808,
+            0xa47c7007, 0x0d11951a, 0xec94531e, 0x6d551860, 0xf10e9612, 0xd5230f9b, 0x7a1f0e14, 0x94a4acd7,
+            0x1770f17b, 0x3260d0d8, 0x2954c7e7, 0xf99325a2, 0x547568b0, 0x0d4b6f95, 0xf2bb1c3a, 0xcf38e03f,
+            0x3a5e7f0c, 0xb0ce883c, 0xa86b1720, 0x8f6c99f0, 0x86dc1a2a, 0x24a4d1d4, 0x65d2bc40, 0x32fbb7e3,
+            0x9d6d6b4c, 0xb62705ee, 0xea1cf010, 0x5de6d4d0, 0xc4166c27, 0xe134a5ea, 0xaf1f7f10, 0xbeeaae72,
+            0x2e64f7b5, 0xbbcb332c, 0x1c79f1c1,
+        ),
+        'children': ((0x7521f812, 0x205bbfde, False), (0xf976a238, 0x1df04888, False), (0xd43ad209, 0xb15c24c0, False), (0x9b13bceb, 0x4f2d8404, False), (0x7e417c7c, 0x7c9c747d, False), (0x37055c7c, 0x23c538be, False),),
     },
 }
 STANDOUTS = {
@@ -6264,9 +6436,9 @@ CALLED = {
         'name': 'Stolen Valor 300-H',
         'source': "The game's standout data (someasshole's research, duster2)",
         'spec': 0x945f421f,
-        'item': 0xcda4e5d3,
+        'item': 0x8c75e61f,
         'saved_preset': 0x00000000,
-        'checksum': 0xe4cc89be,
+        'checksum': 0x3a95c7c1,
         'parts': (
             0x670d0d4b, 0xf57eab20, 0xe5edbf0e, 0x232be68a, 0x546dea24, 0x549e9722, 0x90ac759c, 0xd4fad341,
             0xcb364a52, 0x79bd3c46, 0x24d289d8, 0x80dea2ce, 0xd1e58253, 0x33df7a81, 0x03b6310c, 0x4d02050f,
@@ -6816,6 +6988,10 @@ CONFIG = {
     (0x462fe277, 0x2199ea87): 6,
     (0xe3788bb1, 0xf28ebc27): 8,
     (0x8777ee43, 0x06e1588a): 5,
+    (0xd80f4a44, 0xdd1502e1): 14,
+    (0xd80f4a44, 0xb9ae8239): 2,
+    (0xd80f4a44, 0x5af0f608): 9,
+    (0x98f65a5e, 0xd353b89d): 9,
     (0x1779bdf3, 0x22fba983): 1,
     (0xd2389392, 0xec7e898f): 14,
     (0xe2234987, 0xbf21b971): 7,
@@ -7042,6 +7218,10 @@ NOTE = {
     (0x462fe277, 0x2199ea87): 'the body kit with the wide arches',
     (0xe3788bb1, 0xf28ebc27): 'the pig ears and light bar on the roof (impaler5 roof c8351e9e), the front plow (impaler5_scoop), cyan headlights and pink exhaust flames: the car of the heist on the track (Discord request, 1.57.0)',
     (0x8777ee43, 0x06e1588a): "the anime wrap (livery part 31c04842: four anime stickers), street rims (rim_street_020): the car parked at a house in the Keys; the game keeps it as OriginalPresets 06e1588a (a player's share code, Discord request, 1.57.0)",
+    (0xd80f4a44, 0xdd1502e1): "the worn army paint with rusty wheels, the one parked at Mile Zero: a player registered it in the game and sent the record of his car, whose 149 parts are this configuration's (1.71.0)",
+    (0xd80f4a44, 0xb9ae8239): "the black Patriot with the N.O.O.S.E. livery on its doors (part 90fcad07): configuration 2 with the parts of a player's car, whose letters show on his PS5 (1.71.0; GitHub #840)",
+    (0xd80f4a44, 0x5af0f608): 'the tan army Patriot with the Military Police livery (part cd68d39e), without the roof gun (1.71.0; GitHub #840)',
+    (0x98f65a5e, 0xd353b89d): "purple with carbon badges, door handles and spoiler, its own split five spoke rims, a supercharger and red exhaust flames: the only purple one of the 16 that has wheels of its own (1.71.0; psykokwak1313 on Discord asked for the one from a street event he missed. That this is the event's car isn't proven)",
     (0xb802dd46, 0xecb1223f): 'GitHub #170: clips and explodes when its garage door is opened; call it with ScooterBrothers',
     (0x920016f1, 0x0db71d5f): "called with ScooterBrothers in a road car's slot: a garage holds no Aircraft",
     (0x2a54c47d, 0x3c230275): "called with ScooterBrothers in a road car's slot: a garage holds no Aircraft",
@@ -7124,6 +7304,8 @@ DROPPED = {
 OVERSIZED = frozenset({(0xb802dd46, 0xecb1223f)})
 FROM_SAVE = {
     (0x8777ee43, 0x06e1588a): 'a car share code dangar._. (Discord) took from their own save, 10 Dec 2026',
+    (0xd80f4a44, 0xdd1502e1): 'the car file ColdRamenTPM took from his own save, 28 Dec 2026',
+    (0xd80f4a44, 0xb9ae8239): 'the car code vexxdone (Discord) shared with a picture from his PS5, 30 Dec 2026',
 }
 POLICE_SPEC = {
     0xfdaebf27: 0x186742c0,   # aleutian

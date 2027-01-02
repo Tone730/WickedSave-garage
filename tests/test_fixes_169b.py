@@ -70,6 +70,14 @@ class PriorityKeepsTrying(unittest.TestCase):
             self.job(math.inf, wait=None)
         self.assertLessEqual(self.now, garlic.Garlic.NO_ANSWER_LIMIT)
 
+    def test_an_address_that_cannot_be_looked_up_ends_sooner(self):
+        """1.71.0 (oxyro_reformed on Discord: 54 tries, half an hour at "Encrypting the edited save"): curl exit 6."""
+        with self.assertRaises(garlic.NetworkError):
+            self.job(math.inf, wait=None, error=garlic.NetworkError('network: curl: (6) Could not resolve host', exit=6))
+        self.assertLessEqual(self.now, garlic.Garlic.NO_ADDRESS_LIMIT)
+        self.assertGreater(self.sent, garlic.DOWN_TRIES)
+        self.assertEqual(self.said[0], "this computer couldn't look up GarlicSaves' address (curl 6), sending again in 3 s (try 2)")
+
     def test_everyone_else_as_before(self):
         for kw in ({'priority': False}, {'wait': 0}, {'error': garlic.Unavailable(502)}):
             with self.assertRaises((garlic.NetworkError, garlic.Unavailable)):
@@ -176,14 +184,14 @@ class EveryLanguage(unittest.TestCase):
             'Front brakes',
             'Front-wheel drive',
             'How much of the drive goes to the rear wheels',
-            'In brackets: this car’s own. A share code for this car doesn’t carry its drive.',
+            'In brackets: this car’s own. A share code for this car keeps the changed drive.',
             ('It also unlocks the reward for gold on all of them, the red LED headlights. Players saw them unlock '
              'and stay unlocked on an Xbox.'),
             'No outfit matches that search.',
             ('Not every course reads gold with these picks, so they change the progress menu and the trophy count '
              'only. The map and the ranges keep their medals until all {0} read gold.'),
-            'Not included, Save Garage has no drawing data for it:',
-            'Nothing leaves the wardrobe. A part of the body the outfit has nothing for keeps what it has on.',
+            'Left out, because it may not show in the game:',
+            'The clothes stay in the wardrobe. Where the outfit has nothing for a part of the body, what’s worn there stays on.',
             ('Only one car has been tested, on a PC and a PS5: a Sugoi on the setup of its own rally version. A se'
              'tup from another car has not been tested, and nothing has been tested on an Xbox. Keep a backup, and'
              ' check that the car still stands in its garage and drives.'),
@@ -199,8 +207,8 @@ class EveryLanguage(unittest.TestCase):
             'Show its clothes',
             ('So Save Garage can’t tell whether the PS5 is let in. If pairing fails with CE-{0}-{1}, allow Save Ga'
              'rage in Windows Firewall by hand.'),
-            'Take off Jason’s own clothes where the outfit has its own',
-            'Take off Lucia’s own clothes where the outfit has its own',
+            'Take off what Jason is wearing first',
+            'Take off what Lucia is wearing first',
             'That drive isn’t one Save Garage offers for that car. Pick another one in the Garage.',
             'The game has no other drive that fits that car.',
             ('The game’s cars either drive the front wheels only ({0}) or send at least half of the power to the r'
@@ -231,13 +239,14 @@ class EveryLanguage(unittest.TestCase):
             'shoes',
             'other pieces',
             'Pipeworks outfit',
+            'Pipeworks outfit, with shorts',
             'this car’s own',
             'rear',
             'front']
 
     def test_translated(self):
         files = sorted((UI.parent / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 17)
         for f in files:
             d = json.loads(f.read_text('utf-8'))
             for k in self.KEYS:

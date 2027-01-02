@@ -31,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT / 'engine')]
 import app  # noqa: E402
+import i18nlook  # noqa: E402
 import nodescript  # noqa: E402
 
 JS = (ROOT / 'ui' / 'app.js').read_text('utf-8')
@@ -41,12 +42,12 @@ WAITING, READY = 'sdimg_SAVEDATASARC0001', 'sdimg_sce_sdmemory'
 
 NEW = (
     'Your edited save is safe on this computer.',
-    'To put it on your PS5, Save Garage needs one download from your PS5 first. A decrypted save file, such as one from the GarlicSaves website, has only the save: the PS5 takes a save back only inside its own copy of your saves, which a download gives. The download doesn’t change your edits.',
+    'A decrypted save file, such as one from the GarlicSaves website, has only the save: the PS5 takes a save back only inside its own copy of your saves, which a download gives. The download doesn’t change your edits.',
     'Download from your PS5 below, or open an earlier download. Your file then replaces the same save there, or one you choose.',
     'Find your PS5 below. A recent download from it that wasn’t sent back opens by itself, and your file then replaces the same save there.',
     'Save Garage decrypts the PS5’s copy of this save first: your file goes inside it, so the PS5 takes it back. Your file and its edits stay as they are.',
     'Your file goes in as soon as this save is decrypted.',
-    'Sending needs one download from your PS5: the PS5 takes a save back only inside its own copy of your saves. Without one, the next step makes it, and your edits stay as they are.',
+    'To send it, Save Garage first needs a copy of the saves on your PS5. If it has none yet, the next step makes one. Your changes stay as they are.',
     'That save of the download isn’t decrypted yet. Save Garage is decrypting it now. Your file and its edits stay as they are.',
     'That save is still being decrypted',
     'Wait until the save shows its mission name.',
@@ -134,23 +135,23 @@ class Page(unittest.TestCase):
         self.assertIn('${returnFile ? returnPanel(s) : \'\'}', pending)
 
     def test_every_new_text_in_14_languages_without_dashes(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for code, table in LANGS.items():
             for k in NEW:
-                self.assertIn(k, table, (code, k[:40]))
-                self.assertTrue(table[k].strip(), (code, k[:40]))
-                self.assertNotIn('—', table[k], code)
-                self.assertNotIn('–', table[k], code)
+                v = i18nlook.look(table, k)
+                self.assertTrue(v, (code, k[:40]))
+                self.assertNotIn('—', v, code)
+                self.assertNotIn('–', v, code)
                 for name in ('Save Garage', 'GarlicSaves', 'PS5'):
                     if name in k:
-                        self.assertIn(name, table[k], (code, name, k[:40]))
+                        self.assertIn(name, v, (code, name, k[:40]))
         for k in NEW:
             self.assertNotIn('—', k)
 
     @unittest.skipUnless(shutil.which('node'), 'node not installed')
     def test_after_the_download_the_save_is_decrypted_then_the_file_goes_in(self):
         flow = between(JS, '  function autoPackReturn(st) {', '  // a decrypted file open on its own (localEdit)')
-        panel = between(JS, '  function returnPanel(s) {', '\n  function viewConnect()')
+        panel = between(JS, '  function returnPanel(s) {', '\n  const pcLocalChoice = ')
         script = r'''
 const S = {state: null, mainKey: 'x'}; const log = [];
 let returnFile = {name: 'SARC0001'}, returnTarget = null, returnFrom = null, returnAwait = null, busy = false;
@@ -160,7 +161,7 @@ const olderFile = () => null; const decryptSlot = f => log.push(['decrypt', f]);
 const renderMain = () => {}; const draftOf = () => ({}); const editCount = () => 0; const slotLabel = n => n; const esc = s => String(s);
 const slotIdTag = () => ''; const missionName = () => 'M'; const noteTag = () => ''; const ic = () => ''; const jobBox = () => '';
 const platTag = () => ''; const riskTag = () => ''; const journey = () => '';
-const sortedSlots = st => st.slots || []; const slotTag = () => '';   // the card's own list of saves (sendpick-160)
+const sortedSlots = st => st.slots || [], manualFirst = l => l; const slotTag = () => '';   // the card's own list of saves (sendpick-160)
 ''' + flow + panel + r'''
 const st = dec => ({selectionId: 'sel1', hasSession: true, paired: true, localEdit: false, job: {status: 'idle'},
   slots: [{file: 'sdimg_sce_sdmemory', inner: 'memory.dat'}, {file: 'sdimg_SAVEDATASARC0001', inner: 'SARC0001', ...(dec ? {decrypt: dec} : {})}]});

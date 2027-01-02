@@ -47,7 +47,7 @@ def win_error(winerror, name=None):
 def run_job(fn, kind='download'):
     """Start a job that runs fn and wait for it to end: app.JOB as it ended."""
     app.start_job(kind, fn)
-    deadline = time.time() + 10
+    deadline = time.time() + 60          # the first save job imports the looks: 6 s on a busy machine
     while app.JOB['status'] == 'running' and time.time() < deadline:
         time.sleep(0.01)
     return app.JOB
@@ -378,7 +378,7 @@ class Translations(unittest.TestCase):
              'Free space on that drive: {0} MB', 'Free space on that drive: {0} GB']
 
     def test_every_text_in_all_12_languages(self):
-        self.assertEqual(len(LANGS), 16)
+        self.assertEqual(len(LANGS), 17)
         for t in self.TEXTS:
             self.assertIn(t.split(' {0}')[0], JS)             # each is the page's own text
         for code, d in LANGS.items():

@@ -513,6 +513,16 @@ class InTheBrowser(unittest.TestCase):
                 self.assertGreaterEqual(row['name'], min(140, row['width'] * .6))
                 self.assertLessEqual(row['overflow'], 4)
 
+    def test_wardrobe_quick_mode_keeps_the_outfit_actions_in_view(self):
+        for row in self.M['quickPanels']:
+            with self.subTest(width=row['width']):
+                self.assertTrue(row['fits'] and row['tabsFit'] and row['reachable'], row)
+                self.assertTrue(row['scrolls'], row)
+                if row['stacked']:                                            # the categories above the clothes stay in one row
+                    self.assertEqual(row['catRows'], 1, row)
+                if row['width'] >= 1280:                                      # and the first clothes show without scrolling
+                    self.assertLess(row['listTop'], row['height'] - 120, row)
+
     def test_default_is_dark_at_100(self):
         for f in (self.M['fresh'], self.M['freshOnLightSystem']):     # a light system doesn't change the default
             self.assertIsNone(f['theme'])
@@ -583,14 +593,14 @@ class InTheBrowser(unittest.TestCase):
         self.assertTrue(o['describedby'])
         self.assertEqual(o['focus'], 'ap-theme:dark')              # focus starts on the chosen theme
         # the colour themes (ui/themes.css, tests/test_themes.py) sit between the two; Custom's colours are hidden until chosen
-        self.assertEqual(o['legends'], ['Theme', 'Colour theme', 'Custom colours', 'Text size'])
+        self.assertEqual(o['legends'], ['Theme', 'Colour theme', 'Custom colours', 'Text size', 'Page width'])
         self.assertEqual([t['value'] for t in o['themes']], THEMES)
         self.assertTrue(all(t['desc'] for t in o['themes']))
         self.assertEqual([s['value'] for s in o['sizes']], SIZES)
         self.assertEqual(o['status'], 'polite')
         self.assertEqual(k['afterArrow']['theme'], 'light')       # arrow keys choose, at once
         self.assertEqual(k['announced'], 'Light')
-        self.assertEqual(k['tabOrder'], ['ap-palette:original', 'ap-size:100', 'ap-reset', 'ap-close', 'ap-theme:light'])   # Tab stays in the dialog
+        self.assertEqual(k['tabOrder'], ['ap-palette:original', 'ap-size:100', 'ap-width:normal', 'ap-reset', 'ap-close', 'ap-theme:light'])   # Tab stays in the dialog
         self.assertEqual(k['shiftTab'], 'ap-close')
         self.assertEqual(k['shiftTab2'], 'ap-reset')
         self.assertEqual(k['afterSizeArrows']['size'], '150')     # the same in the sizes
@@ -601,6 +611,12 @@ class InTheBrowser(unittest.TestCase):
         self.assertEqual((r['theme'], r['size'], r['storedTheme'], r['storedSize'], r['rootPx']), (None, None, None, None, 16))
         self.assertEqual(r['checked'], ['dark', '100'])
         self.assertEqual(k['resetAnnounced'], 'Reset to default')
+
+    def test_slash_searches_clothes_in_wardrobe(self):
+        shortcut = self.M['wardrobeShortcut']
+        self.assertEqual(shortcut['globalFind'], 1)
+        self.assertEqual(shortcut['clothes'], 1)
+        self.assertEqual(shortcut['dialog'], 0)
 
     def test_every_theme_and_size(self):
         self.assertEqual(len(self.M['matrix']), len(THEMES) * len(SIZES) * 2)
@@ -657,6 +673,13 @@ class InTheBrowser(unittest.TestCase):
                 self.assertTrue(row['focused'])
                 self.assertTrue(row['visible'])
 
+    def test_wardrobe_search_stays_cleared(self):
+        search = self.M['wardrobeSearch']
+        self.assertEqual(search['type'], ['jacket', 'jacket'])
+        for action in ('escape', 'clear', 'reset'):
+            with self.subTest(action=action):
+                self.assertEqual(search[action], ['', ''])
+
     def test_game_colours_unchanged(self):
         f = self.M['fixture']
         base = f['dark/100']
@@ -671,6 +694,11 @@ class InTheBrowser(unittest.TestCase):
             if m:
                 self.assertEqual(rgb, [int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4)], sel)
 
+    def test_wardrobe_list_clicks(self):
+        for row in self.M['wardrobeList']:
+            with self.subTest(touch=row['hasTouch']):
+                self.assertEqual(row['actions'], ['item:try', 'item:try', 'item:try', 'item:fav'])
+
     def test_wardrobe_warning_fits_open_and_closed(self):
         for row in self.M['wardrobeWarnings']:
             with self.subTest(width=row['width'], size=row['size'], open=row['expectedOpen']):
@@ -679,9 +707,20 @@ class InTheBrowser(unittest.TestCase):
                 self.assertLessEqual(row['clipped'], 1)
         self.assertEqual(self.M['warningFocus'], {'focused': True, 'visible': True, 'restored': True})
 
+    def test_wardrobe_grid_picture_and_heart(self):
+        for row in self.M['wardrobeGrid']:
+            with self.subTest(width=row['width'], size=row['size'], dir=row['dir']):
+                self.assertTrue(row['separate'])
+
     def test_repeated_switching(self):
         self.assertLess(self.M['switching']['p95'], 100)            # ms from a choice to the page drawn with it
         self.assertEqual(self.M['dialogs'], {'opened': [1] * 12, 'left': 0})
+
+    def test_wardrobe_bar_clears_the_title(self):
+        rows = self.M['wardrobeBar']
+        self.assertFalse(any(row['overlap'] for row in rows), rows)
+        self.assertTrue(all(row['reachable'] for row in rows), rows)
+        self.assertEqual([row['below'] for row in rows], [True, True, True, False])
 
     def test_compact_editor_sections(self):
         sections = self.M['sections']
@@ -697,8 +736,8 @@ class InTheBrowser(unittest.TestCase):
         self.assertEqual(sections['wideFocus'], 'tab-fix')
         self.assertEqual(sections['wide'], sections['total'])
         self.assertFalse(sections['button'])
-        self.assertEqual(sections['phone'], sections['total'])
-        self.assertFalse(sections['phoneButton'])
+        self.assertEqual(sections['phone'], 1)            # 1.71.0: 17 tabs filled a phone's screen above the page itself
+        self.assertTrue(sections['phoneButton'])
         self.assertTrue(sections['rotated'])
         self.assertEqual(sections['short'], 1)
         self.assertTrue(sections['fixed'])
